@@ -1,0 +1,101 @@
+<!--
+  VISION-X MuJoCo MJCF Simulation Model (Part 6)
+  Canonical structure aligned 1-to-1 with robot/urdf/vision_x.urdf:
+    - 7 robot links (base_link -> turret_link -> upper_arm_link -> forearm_link ->
+      gripper_base_link -> gripper_left_finger_link & gripper_right_finger_link)
+    - Exactly 4 independent position actuators: M1 (base), M2 (shoulder), M3 (elbow), M4 (gripper)
+    - Gripper mimic coupling via <equality><joint .../></equality> (NOT a 5th motor)
+  Note: Actuator kp/kv/forcerange values are provisional simulation-only parameters,
+  not measured physical servo specifications.
+-->
+<mujoco model="VISION-X">
+  <compiler angle="radian" coordinate="local" inertiafromgeom="false"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+
+  <default>
+    <joint damping="0.35" armature="0.02"/>
+    <geom friction="0.8 0.005 0.0001" contype="1" conaffinity="1"/>
+  </default>
+
+  <asset>
+    <material name="ground_mat" rgba="0.14 0.17 0.22 1"/>
+    <material name="dark_chassis" rgba="0.12 0.15 0.20 1"/>
+    <material name="accent_cyan" rgba="0.22 0.74 0.97 1"/>
+    <material name="arm_slate" rgba="0.25 0.30 0.38 1"/>
+    <material name="gripper_metal" rgba="0.65 0.70 0.76 1"/>
+    <material name="target_cube_mat" rgba="0.96 0.62 0.04 1"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0.5 0.5 1.5" dir="-0.3 -0.3 -1"/>
+    <geom name="ground_plane" type="plane" pos="0 0 0" size="1.5 1.5 0.1" material="ground_mat"/>
+
+    <!-- Virtual test object for later pick-and-place development -->
+    <body name="pick_target_cube" pos="0.22 0.0 0.02">
+      <freejoint name="pick_target_free"/>
+      <inertial pos="0 0 0" mass="0.05" diaginertia="0.0000133 0.0000133 0.0000133"/>
+      <geom name="pick_target_geom" type="box" size="0.02 0.02 0.02" material="target_cube_mat"/>
+    </body>
+
+    <!-- VISION-X Robot Arm (Root: base_link) -->
+    <body name="base_link" pos="0 0 0">
+      <inertial pos="0 0 0.025" mass="0.45" diaginertia="0.00057 0.00057 0.00095"/>
+      <geom name="base_geom" type="cylinder" pos="0 0 0.025" size="0.065 0.025" material="dark_chassis"/>
+
+      <!-- M1: Base Rotation -->
+      <body name="turret_link" pos="0 0 0.05">
+        <joint name="base_joint" type="hinge" axis="0 0 1" limited="true" range="-1.5708 1.5708"/>
+        <inertial pos="0 0 0.03" mass="0.20" diaginertia="0.00016 0.00016 0.00020"/>
+        <geom name="turret_geom" type="cylinder" pos="0 0 0.03" size="0.045 0.03" material="accent_cyan"/>
+
+        <!-- M2: Shoulder -->
+        <body name="upper_arm_link" pos="0 0 0.06">
+          <joint name="shoulder_joint" type="hinge" axis="0 1 0" limited="true" range="-1.2217 1.2217"/>
+          <inertial pos="0 0 0.075" mass="0.18" diaginertia="0.00036 0.00036 0.00004"/>
+          <geom name="upper_arm_geom" type="box" pos="0 0 0.075" size="0.0175 0.0175 0.075" material="arm_slate"/>
+
+          <!-- M3: Elbow -->
+          <body name="forearm_link" pos="0 0 0.15">
+            <joint name="elbow_joint" type="hinge" axis="0 1 0" limited="true" range="-1.5708 1.5708"/>
+            <inertial pos="0 0 0.065" mass="0.14" diaginertia="0.00021 0.00021 0.00002"/>
+            <geom name="forearm_geom" type="box" pos="0 0 0.065" size="0.015 0.015 0.065" material="arm_slate"/>
+
+            <!-- Fixed Wrist Mount: gripper_base_link -->
+            <body name="gripper_base_link" pos="0 0 0.13">
+              <site name="end_effector_site" pos="0 0 0" size="0.005"/>
+              <inertial pos="0 0 0.015" mass="0.08" diaginertia="0.00002 0.00002 0.00003"/>
+              <geom name="gripper_base_geom" type="box" pos="0 0 0.015" size="0.02 0.025 0.015" material="dark_chassis"/>
+
+              <!-- M4: Gripper Primary Finger -->
+              <body name="gripper_left_finger_link" pos="0 0.018 0.03">
+                <joint name="gripper_joint" type="hinge" axis="1 0 0" limited="true" range="0.0 0.7854"/>
+                <inertial pos="0 0 0.025" mass="0.02" diaginertia="0.000005 0.000005 0.000001"/>
+                <geom name="gripper_left_finger_geom" type="box" pos="0 0 0.025" size="0.006 0.005 0.025" material="gripper_metal"/>
+              </body>
+
+              <!-- Coupled Gripper Mimic Finger (not an independent actuator) -->
+              <body name="gripper_right_finger_link" pos="0 -0.018 0.03">
+                <joint name="gripper_mimic_joint" type="hinge" axis="1 0 0" limited="true" range="-0.7854 0.0"/>
+                <inertial pos="0 0 0.025" mass="0.02" diaginertia="0.000005 0.000005 0.000001"/>
+                <geom name="gripper_right_finger_geom" type="box" pos="0 0 0.025" size="0.006 0.005 0.025" material="gripper_metal"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- Mechanical mimic coupling: gripper_mimic_joint = -1.0 * gripper_joint -->
+  <equality>
+    <joint name="gripper_mimic_coupling" joint1="gripper_mimic_joint" joint2="gripper_joint" polycoef="0 -1 0 0 0"/>
+  </equality>
+
+  <!-- Exactly 4 independent position actuators (simulation-only provisional gains) -->
+  <actuator>
+    <position name="M1_base" joint="base_joint" kp="40" kv="4" ctrlrange="-1.5708 1.5708" forcerange="-5 5"/>
+    <position name="M2_shoulder" joint="shoulder_joint" kp="60" kv="6" ctrlrange="-1.2217 1.2217" forcerange="-8 8"/>
+    <position name="M3_elbow" joint="elbow_joint" kp="50" kv="5" ctrlrange="-1.5708 1.5708" forcerange="-6 6"/>
+    <position name="M4_gripper" joint="gripper_joint" kp="25" kv="2" ctrlrange="0.0 0.7854" forcerange="-2 2"/>
+  </actuator>
+</mujoco>

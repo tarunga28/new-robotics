@@ -1,0 +1,48 @@
+"""Documented message type registry and error codes shared by Python and ESP32."""
+
+from enum import IntEnum
+
+PROTOCOL_VERSION = 1
+HEADER_SIZE = 6
+CRC_SIZE = 2
+MIN_PACKET_SIZE = HEADER_SIZE + CRC_SIZE
+MAX_PAYLOAD_SIZE = 240
+MAX_PACKET_SIZE = HEADER_SIZE + MAX_PAYLOAD_SIZE + CRC_SIZE
+MAX_COBS_FRAME_SIZE = MAX_PACKET_SIZE + (MAX_PACKET_SIZE // 254) + 1
+FRAME_DELIMITER = 0x00
+
+ACTUATOR_COUNT = 4
+MIN_JOINT_MILLIDEG = -180_000
+MAX_JOINT_MILLIDEG = 180_000
+
+
+class MessageType(IntEnum):
+    """Canonical message IDs shared between Raspberry Pi Python and ESP32 C++."""
+
+    HELLO = 0x01
+    HELLO_ACK = 0x02
+    PING = 0x03
+    PONG = 0x04
+    STATUS_REQUEST = 0x05
+    STATUS_RESPONSE = 0x06
+    SET_JOINT_TARGET = 0x10
+    COMMAND_ACK = 0x20
+    COMMAND_REJECTED = 0x21
+    ERROR_RESPONSE = 0x22
+    EMERGENCY_STOP = 0x30
+
+
+class ProtocolErrorCode(IntEnum):
+    """Canonical error codes returned in COMMAND_REJECTED / ERROR_RESPONSE."""
+
+    NONE = 0x00
+    INVALID_VERSION = 0x01
+    UNKNOWN_MESSAGE_TYPE = 0x02
+    INVALID_PAYLOAD_LENGTH = 0x03
+    CRC_MISMATCH = 0x04
+    COBS_DECODE_ERROR = 0x05
+    BUFFER_OVERFLOW = 0x06
+    INVALID_JOINT_TARGET = 0x07
+    DUPLICATE_SEQUENCE = 0x08
+    MOTOR_CONTROL_DISABLED = 0x09
+    EMERGENCY_STOP_ACTIVE = 0x0A

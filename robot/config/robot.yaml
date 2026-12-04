@@ -1,0 +1,13 @@
+robot:
+  name: VISION-X
+  actuator_count: 4
+
+  actuators:
+    - id: M1
+      name: base
+    - id: M2
+      name: shoulder
+    - id: M3
+      name: elbow
+    - id: M4
+      name: gripper

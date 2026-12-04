@@ -1,0 +1,21 @@
+[Unit]
+Description=VISION-X Robotics FastAPI Backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=visionx
+Group=visionx
+SupplementaryGroups=dialout video
+WorkingDirectory=/opt/vision-x/backend
+Environment=VISION_X_ALLOW_LIVE_HARDWARE=false
+EnvironmentFile=-/opt/vision-x/.env
+ExecStart=/opt/vision-x/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

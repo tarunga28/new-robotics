@@ -1,12 +1,13 @@
 <!--
-  VISION-X MuJoCo MJCF Simulation Model (Part 6)
-  Canonical structure aligned 1-to-1 with robot/urdf/vision_x.urdf:
+  VISION-X MuJoCo MJCF Simulation Model (Part 6 + 3D-Printable CAD Alignment)
+  Canonical structure aligned 1-to-1 with robot/urdf/vision_x.urdf and robot/config/3d_printing.yaml:
     - 7 robot links (base_link -> turret_link -> upper_arm_link -> forearm_link ->
       gripper_base_link -> gripper_left_finger_link & gripper_right_finger_link)
+    - Target printable mesh directory: robot/meshes/printed/ (awaiting OpenSCAD export)
     - Exactly 4 independent position actuators: M1 (base), M2 (shoulder), M3 (elbow), M4 (gripper)
     - Gripper mimic coupling via <equality><joint .../></equality> (NOT a 5th motor)
-  Note: Actuator kp/kv/forcerange values are provisional simulation-only parameters,
-  not measured physical servo specifications.
+  Note: Link inertial values and actuator kp/kv/forcerange values are provisional
+  simulation-only parameters, not weighed printed parts or measured servo specifications.
 -->
 <mujoco model="VISION-X">
   <compiler angle="radian" coordinate="local" inertiafromgeom="false"/>

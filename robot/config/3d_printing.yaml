@@ -1,0 +1,393 @@
+# VISION-X Parametric 3D-Printing Configuration
+# Aligned with canonical robot/urdf/vision_x.urdf and robot/mujoco/vision_x.xml
+# IMPORTANT: Physical servo, bearing, shaft, and hardware dimensions marked UNVERIFIED
+# must be measured before fabrication. fabrication_ready remains false until verified.
+
+metadata:
+  project: VISION-X
+  schema_version: "1.0"
+  manufacturing_status: DESIGN_PROVISIONAL
+  fabrication_ready: false
+  actuator_count: 4
+  actuators:
+    - id: M1
+      joint: base_joint
+      role: base_rotation
+    - id: M2
+      joint: shoulder_joint
+      role: shoulder_pitch
+    - id: M3
+      joint: elbow_joint
+      role: elbow_pitch
+    - id: M4
+      joint: gripper_joint
+      role: gripper_actuation
+      coupled_mimic_joint: gripper_mimic_joint
+
+tolerances_mm:
+  printer_xy_clearance: 0.25
+  press_fit_interference: -0.05
+  bearing_seat_clearance: 0.15
+  shaft_sliding_clearance: 0.20
+  fastener_clearance: 0.30
+  minimum_wall_thickness: 2.4
+
+robot_dimensions_mm:
+  # Canonical URDF/MJCF kinematic dimensions (verified against vision_x.urdf)
+  base_radius: 65.0
+  base_flange_radius: 74.0
+  base_bolt_circle_radius: 66.5
+  base_height: 50.0
+  turret_radius: 45.0
+  turret_height: 60.0
+  upper_arm_length: 150.0
+  upper_arm_width: 35.0
+  upper_arm_depth: 35.0
+  forearm_length: 130.0
+  forearm_width: 30.0
+  forearm_depth: 30.0
+  gripper_base_x: 40.0
+  gripper_base_y: 50.0
+  gripper_base_z: 30.0
+  gripper_finger_x: 12.0
+  gripper_finger_y: 10.0
+  gripper_finger_z: 50.0
+  gripper_finger_y_offset: 18.0
+  structural_wall_thickness: 3.2
+  enclosure_wall_thickness: 2.8
+
+hardware_interfaces_mm:
+  # All physical hardware dimensions below are provisional templates (UNVERIFIED)
+  servo_standard:
+    status: UNVERIFIED
+    model: TBD
+    body_length: 40.5
+    body_width: 20.5
+    body_height: 38.0
+    flange_length: 54.0
+    mounting_hole_spacing_x: 49.5
+    mounting_hole_spacing_y: 10.0
+    mounting_hole_diameter: 3.2
+    stall_torque_nm: TBD
+  servo_gripper:
+    status: UNVERIFIED
+    model: TBD
+    body_length: 23.0
+    body_width: 12.5
+    body_height: 22.0
+    mounting_hole_spacing_x: 28.0
+    mounting_hole_diameter: 2.2
+    stall_torque_nm: TBD
+  bearing_main:
+    status: UNVERIFIED
+    type: 608ZZ_PROVISIONAL
+    outer_diameter: 22.0
+    inner_diameter: 8.0
+    width: 7.0
+  shaft_main:
+    status: UNVERIFIED
+    diameter: 8.0
+    material: stainless_steel_TBD
+  fasteners:
+    status: UNVERIFIED
+    m3_clearance_diameter: 3.3
+    m3_insert_hole_diameter: 4.6
+    m4_clearance_diameter: 4.3
+    m4_insert_hole_diameter: 5.6
+  electronics_enclosures:
+    raspberry_pi_5:
+      status: UNVERIFIED
+      pcb_length: 85.0
+      pcb_width: 56.0
+      case_inner_height: 28.0
+      mounting_hole_spacing_x: 58.0
+      mounting_hole_spacing_y: 49.0
+      mounting_hole_diameter: 2.75
+    esp32_devkit:
+      status: UNVERIFIED
+      pcb_length: 55.0
+      pcb_width: 28.0
+      case_inner_height: 18.0
+    camera_module:
+      status: UNVERIFIED
+      mount_width: 38.0
+      mount_height: 38.0
+      hole_spacing: 28.0
+      hole_diameter: 2.5
+
+material_profiles:
+  PETG:
+    classification: starting_recommendation
+    certified_strength: false
+    notes: "Good impact resistance, moderate temperature resistance, low warp; verify datasheet for exact brand."
+    nozzle_temp_c: 240
+    bed_temp_c: 80
+  ASA:
+    classification: starting_recommendation
+    certified_strength: false
+    notes: "UV and heat resistant; requires enclosed printer."
+    nozzle_temp_c: 255
+    bed_temp_c: 100
+  ABS:
+    classification: starting_recommendation
+    certified_strength: false
+    notes: "Heat resistant; requires enclosed chamber and ventilation."
+    nozzle_temp_c: 250
+    bed_temp_c: 100
+  Nylon:
+    classification: starting_recommendation
+    certified_strength: false
+    notes: "High toughness and fatigue resistance; hygroscopic, must dry before printing."
+    nozzle_temp_c: 265
+    bed_temp_c: 85
+  PA-CF:
+    classification: starting_recommendation
+    certified_strength: false
+    notes: "Carbon-fibre reinforced nylon for stiffer structural links; requires hardened nozzle."
+    nozzle_temp_c: 275
+    bed_temp_c: 90
+
+structural_validation:
+  status: INCOMPLETE
+  payload_rating_kg: TBD
+  gravity_mps2: 9.81
+  provisional_urdf_masses_kg:
+    base_link: 0.45
+    turret_link: 0.20
+    upper_arm_link: 0.18
+    forearm_link: 0.14
+    gripper_base_link: 0.08
+    gripper_left_finger_link: 0.02
+    gripper_right_finger_link: 0.02
+  missing_inputs:
+    - verified_servo_stall_and_continuous_torque_nm
+    - verified_target_payload_mass_kg
+    - measured_printed_part_masses_kg
+    - filament_manufacturer_datasheet_yield_strength_mpa
+    - metal_reinforcement_rod_or_tube_specification
+
+printable_components:
+  - id: base_housing
+    cad_file: robot/cad/base/base_housing.scad
+    urdf_link: base_link
+    material: PETG
+    alternate_materials: [ASA]
+    layer_height_mm: 0.20
+    wall_count: 4
+    infill_percent: 25
+    supports_required: false
+    orientation: bottom_face_on_bed
+    brim_required: true
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: base_mount
+    cad_file: robot/cad/base/base_mount.scad
+    urdf_link: base_link
+    material: PETG
+    alternate_materials: [ASA]
+    layer_height_mm: 0.20
+    wall_count: 4
+    infill_percent: 30
+    supports_required: false
+    orientation: flat_flange_on_bed
+    brim_required: true
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: base_servo_holder
+    cad_file: robot/cad/base/base_servo_holder.scad
+    urdf_link: base_link
+    material: PETG
+    alternate_materials: [Nylon]
+    layer_height_mm: 0.20
+    wall_count: 4
+    infill_percent: 35
+    supports_required: false
+    orientation: flange_down
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: shoulder_housing
+    cad_file: robot/cad/arm/shoulder_housing.scad
+    urdf_link: turret_link
+    material: PETG
+    alternate_materials: [Nylon, PA-CF]
+    layer_height_mm: 0.20
+    wall_count: 5
+    infill_percent: 35
+    supports_required: true
+    orientation: base_flange_on_bed
+    brim_required: true
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: upper_arm
+    cad_file: robot/cad/arm/upper_arm.scad
+    urdf_link: upper_arm_link
+    material: PETG
+    alternate_materials: [Nylon, PA-CF]
+    layer_height_mm: 0.20
+    wall_count: 5
+    infill_percent: 35
+    supports_required: false
+    orientation: side_flat_for_layer_bending_strength
+    brim_required: true
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: elbow_housing
+    cad_file: robot/cad/arm/elbow_housing.scad
+    urdf_link: upper_arm_link
+    material: PETG
+    alternate_materials: [Nylon]
+    layer_height_mm: 0.20
+    wall_count: 5
+    infill_percent: 35
+    supports_required: true
+    orientation: side_flat_on_bed
+    brim_required: true
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: forearm
+    cad_file: robot/cad/arm/forearm.scad
+    urdf_link: forearm_link
+    material: PETG
+    alternate_materials: [Nylon]
+    layer_height_mm: 0.20
+    wall_count: 4
+    infill_percent: 30
+    supports_required: false
+    orientation: side_flat_for_layer_bending_strength
+    brim_required: true
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: gripper_body
+    cad_file: robot/cad/gripper/gripper_body.scad
+    urdf_link: gripper_base_link
+    material: PETG
+    alternate_materials: [Nylon]
+    layer_height_mm: 0.16
+    wall_count: 4
+    infill_percent: 30
+    supports_required: true
+    orientation: rear_mount_on_bed
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: gripper_left_finger
+    cad_file: robot/cad/gripper/gripper_left_finger.scad
+    urdf_link: gripper_left_finger_link
+    material: PETG
+    alternate_materials: [Nylon]
+    layer_height_mm: 0.16
+    wall_count: 4
+    infill_percent: 40
+    supports_required: false
+    orientation: side_flat_on_bed
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: gripper_right_finger
+    cad_file: robot/cad/gripper/gripper_right_finger.scad
+    urdf_link: gripper_right_finger_link
+    material: PETG
+    alternate_materials: [Nylon]
+    layer_height_mm: 0.16
+    wall_count: 4
+    infill_percent: 40
+    supports_required: false
+    orientation: side_flat_on_bed
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: raspberry_pi_case
+    cad_file: robot/cad/electronics/raspberry_pi_case.scad
+    urdf_link: null
+    material: PETG
+    alternate_materials: [ASA]
+    layer_height_mm: 0.20
+    wall_count: 3
+    infill_percent: 20
+    supports_required: false
+    orientation: bottom_face_on_bed
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: esp32_case
+    cad_file: robot/cad/electronics/esp32_case.scad
+    urdf_link: null
+    material: PETG
+    alternate_materials: [ASA]
+    layer_height_mm: 0.20
+    wall_count: 3
+    infill_percent: 20
+    supports_required: false
+    orientation: bottom_face_on_bed
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: camera_mount
+    cad_file: robot/cad/electronics/camera_mount.scad
+    urdf_link: null
+    material: PETG
+    alternate_materials: [ASA]
+    layer_height_mm: 0.20
+    wall_count: 4
+    infill_percent: 25
+    supports_required: false
+    orientation: base_flange_on_bed
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: cable_holder
+    cad_file: robot/cad/accessories/cable_holder.scad
+    urdf_link: null
+    material: PETG
+    alternate_materials: [ASA]
+    layer_height_mm: 0.20
+    wall_count: 3
+    infill_percent: 20
+    supports_required: false
+    orientation: side_flat_on_bed
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: protective_cover
+    cad_file: robot/cad/accessories/protective_cover.scad
+    urdf_link: null
+    material: PETG
+    alternate_materials: [ASA]
+    layer_height_mm: 0.20
+    wall_count: 3
+    infill_percent: 20
+    supports_required: false
+    orientation: top_face_on_bed
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: spacer
+    cad_file: robot/cad/accessories/spacer.scad
+    urdf_link: null
+    material: PETG
+    alternate_materials: [Nylon]
+    layer_height_mm: 0.20
+    wall_count: 4
+    infill_percent: 50
+    supports_required: false
+    orientation: end_face_on_bed
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE

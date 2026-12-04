@@ -1,0 +1,121 @@
+"""Automated tests for VISION-X 3D-printable robot design, CAD, BOM, URDF/MJCF, and regression."""
+
+from __future__ import annotations
+
+import copy
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+import validate_3d_print_design as validator  # noqa: E402
+
+
+def test_3d_print_config_and_full_validation_passes() -> None:
+    report = validator.validate_all()
+    assert report["valid"] is True
+    assert report["errors"] == []
+    assert report["printable_component_count"] == 16
+    assert report["fabrication_ready"] is False
+    assert report["bom_counts"] == {
+        "3D_PRINT": 16,
+        "PURCHASE": 8,
+        "METAL_HARDWARE": 4,
+        "OPTIONAL": 2,
+    }
+
+
+def test_invalid_dimensions_and_fits_are_caught(tmp_path: Path) -> None:
+    cfg = validator.load_yaml(validator.PRINT_CFG_PATH)
+    bad = copy.deepcopy(cfg)
+    bad["robot_dimensions_mm"]["upper_arm_length"] = -10.0
+    bad["robot_dimensions_mm"]["structural_wall_thickness"] = 0.5
+    bad["hardware_interfaces_mm"]["bearing_main"]["outer_diameter"] = 6.0
+    bad["hardware_interfaces_mm"]["shaft_main"]["diameter"] = 12.0
+    bad["hardware_interfaces_mm"]["fasteners"]["m3_clearance_diameter"] = 2.0
+    bad["hardware_interfaces_mm"]["servo_standard"]["flange_length"] = 20.0
+    bad["metadata"]["fabrication_ready"] = True
+
+    bad_cfg_path = tmp_path / "bad_3d_printing.yaml"
+    bad_cfg_path.write_text(yaml.safe_dump(bad), encoding="utf-8")
+
+    report = validator.validate_all(print_cfg_path=bad_cfg_path)
+    assert report["valid"] is False
+    joined = "\n".join(report["errors"])
+    assert "upper_arm_length" in joined
+    assert "structural_wall_thickness" in joined
+    assert "bearing_main" in joined
+    assert "shaft_main" in joined
+    assert "m3_clearance_diameter" in joined
+    assert "flange_length" in joined
+    assert "fabrication_ready" in joined
+
+
+def test_cad_source_files_and_shared_parameters_exist() -> None:
+    cfg = validator.load_yaml(validator.PRINT_CFG_PATH)
+    shared_scad = REPO_ROOT / "robot" / "cad" / "config" / "print_dimensions.scad"
+    assert shared_scad.is_file()
+    assembly_scad = REPO_ROOT / "robot" / "cad" / "assembly" / "vision_x_assembly.scad"
+    assert assembly_scad.is_file()
+    for comp in cfg["printable_components"]:
+        cad_file = REPO_ROOT / comp["cad_file"]
+        assert cad_file.is_file(), f"Missing CAD file: {cad_file}"
+        assert "print_dimensions.scad" in cad_file.read_text(encoding="utf-8")
+
+
+def test_structural_moments_and_incomplete_status() -> None:
+    cfg = validator.load_yaml(validator.PRINT_CFG_PATH)
+    s = validator.compute_provisional_static_moments(cfg)
+    assert s["status"] == "INCOMPLETE"
+    assert s["payload_rating_kg"] == "TBD"
+    assert s["shoulder_static_gravity_moment_nm_no_payload"] > s["elbow_static_gravity_moment_nm_no_payload"] > 0.0
+    assert len(s["missing_inputs"]) >= 4
+
+
+def test_export_script_refuses_unverified_fabrication_export() -> None:
+    res = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts" / "export_cad_stl.py")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 2
+    assert "fabrication_ready is false" in res.stderr
+
+
+def test_base_flange_radial_wall_thickness_meets_minimum() -> None:
+    cfg = validator.load_yaml(validator.PRINT_CFG_PATH)
+    dims = cfg["robot_dimensions_mm"]
+    m4_d = float(cfg["hardware_interfaces_mm"]["fasteners"]["m4_clearance_diameter"])
+    min_wall = float(cfg["tolerances_mm"]["minimum_wall_thickness"])
+    radial_wall = float(dims["base_flange_radius"]) - (float(dims["base_bolt_circle_radius"]) + m4_d / 2.0)
+    assert dims["base_flange_radius"] >= 74.0
+    assert dims["base_bolt_circle_radius"] == 66.5
+    assert abs(radial_wall - 5.35) < 1e-6
+    assert radial_wall >= min_wall
+
+
+def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:
+    from app.kinematics.forward_kinematics import ForwardKinematicsEngine
+    from app.robot import load_urdf
+    from app.simulation import shared_simulation_engine
+
+    model = load_urdf(validator.URDF_PATH)
+    assert len(model.actuated_joints) == 4
+
+    fk = ForwardKinematicsEngine(model)
+    pose = fk.calculate_link_transform(
+        "gripper_base_link",
+        {"base_joint": 0.0, "shoulder_joint": 0.0, "elbow_joint": 0.0, "gripper_joint": 0.0},
+    )
+    # 0.05 + 0.06 + 0.15 + 0.13 = 0.39 m
+    assert abs(pose.z - 0.39) < 1e-6
+
+    shared_simulation_engine.initialize()
+    shared_simulation_engine.reset()
+    shared_simulation_engine.step()

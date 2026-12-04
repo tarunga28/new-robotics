@@ -1,4 +1,11 @@
 <?xml version="1.0"?>
+<!--
+  VISION-X Canonical 4-Actuator URDF (Aligned with 3D-Printable CAD Design)
+  - Parametric CAD source: robot/cad/ (aligned with robot/config/3d_printing.yaml)
+  - Target printable mesh directory: robot/meshes/printed/ (awaiting OpenSCAD export after physical dimension verification)
+  - Inertial values below are PROVISIONAL until 3D-printed parts are physically printed and weighed.
+  - Exactly 4 independent actuators: M1 (base_joint), M2 (shoulder_joint), M3 (elbow_joint), M4 (gripper_joint).
+-->
 <robot name="VISION-X">
   <!-- Materials -->
   <material name="dark_chassis">

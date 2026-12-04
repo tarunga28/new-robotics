@@ -1,0 +1,358 @@
+# VISION-X Manufacturing Bill of Materials (BOM)
+# Categories: 3D_PRINT | PURCHASE | METAL_HARDWARE | OPTIONAL
+# Unknown dimensions, masses, filament usage, and prices are explicitly marked TBD.
+
+metadata:
+  project: VISION-X
+  version: "1.0.0-software-3dprint-update"
+  fabrication_ready: false
+  currency: TBD
+  cost_estimation_status: INCOMPLETE_PENDING_SUPPLIER_QUOTES
+
+components:
+  # --- 3D_PRINT (16 unique designs) ---
+  - part_id: VX-3DP-001
+    part_name: Main Base Housing
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "OD 130mm x H 50mm (provisional)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/base/base_housing.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-002
+    part_name: Base Mounting Plate
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "OD 148mm x H 8mm (provisional, BASE_FLANGE_R=74mm)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/base/base_mount.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-003
+    part_name: Base Servo Holder (M1)
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "Parametric to servo_standard (UNVERIFIED)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/base/base_servo_holder.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-004
+    part_name: Shoulder Joint Housing / Rotating Turret (M2)
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "OD 90mm x H 60mm (provisional)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/arm/shoulder_housing.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-005
+    part_name: Upper Arm Structural Link
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "35mm x 35mm x 150mm"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/arm/upper_arm.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-006
+    part_name: Elbow Joint Housing (M3)
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "Parametric to upper_arm & servo_standard (UNVERIFIED)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/arm/elbow_housing.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-007
+    part_name: Forearm Structural Link
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "30mm x 30mm x 130mm"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/arm/forearm.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-008
+    part_name: Gripper Body & Mounting Bracket (M4)
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "40mm x 50mm x 30mm"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/gripper/gripper_body.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-009
+    part_name: Gripper Left Finger
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "12mm x 10mm x 50mm"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/gripper/gripper_left_finger.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-010
+    part_name: Gripper Right Finger (Coupled Mimic)
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "12mm x 10mm x 50mm"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/gripper/gripper_right_finger.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-011
+    part_name: Raspberry Pi 5 Enclosure
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "Parametric to 85mm x 56mm PCB (UNVERIFIED)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/electronics/raspberry_pi_case.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-012
+    part_name: ESP32 DevKit Enclosure
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "Parametric to 55mm x 28mm PCB (UNVERIFIED)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/electronics/esp32_case.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-013
+    part_name: Camera Mounting Bracket
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "Parametric to camera_module (UNVERIFIED)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/electronics/camera_mount.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-014
+    part_name: Cable Guide / Holder Clip
+    quantity: 4
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "20mm x 14mm x 10mm (provisional)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/accessories/cable_holder.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-015
+    part_name: Joint Protective Cover
+    quantity: 2
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "Parametric cover (provisional)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/accessories/protective_cover.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-016
+    part_name: Alignment Spacer
+    quantity: 4
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "OD 14mm x ID 8.2mm x H 6mm (provisional)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/accessories/spacer.scad"
+    verification_status: UNVERIFIED
+
+  # --- PURCHASE (Electronics, Actuators, Safety) ---
+  - part_id: VX-PUR-001
+    part_name: Raspberry Pi 5 (4GB)
+    quantity: 1
+    manufacturing_method: PURCHASE
+    material: Electronics
+    dimensions: "85mm x 56mm"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "Raspberry Pi 5 4GB"
+    verification_status: UNVERIFIED
+  - part_id: VX-PUR-002
+    part_name: ESP32 DevKit
+    quantity: 1
+    manufacturing_method: PURCHASE
+    material: Electronics
+    dimensions: "TBD (verify exact board variant)"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "ESP32 DevKit (USB Serial)"
+    verification_status: UNVERIFIED
+  - part_id: VX-PUR-003
+    part_name: High-Torque Servo Motors (M1 Base, M2 Shoulder, M3 Elbow)
+    quantity: 3
+    manufacturing_method: PURCHASE
+    material: Electromechanical
+    dimensions: "TBD (standard metal-gear servo)"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "TBD (select after torque calculation)"
+    verification_status: UNVERIFIED
+  - part_id: VX-PUR-004
+    part_name: Gripper Servo Motor (M4)
+    quantity: 1
+    manufacturing_method: PURCHASE
+    material: Electromechanical
+    dimensions: "TBD (micro/standard servo)"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "TBD"
+    verification_status: UNVERIFIED
+  - part_id: VX-PUR-005
+    part_name: USB or Pi Camera Module
+    quantity: 1
+    manufacturing_method: PURCHASE
+    material: Electronics
+    dimensions: "TBD"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "TBD"
+    verification_status: UNVERIFIED
+  - part_id: VX-PUR-006
+    part_name: Regulated Servo Power Supply & Pi 5 Power Supply
+    quantity: 1
+    manufacturing_method: PURCHASE
+    material: Electrical
+    dimensions: "TBD"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "TBD (size for 4-servo stall current + 5V/5A Pi 5)"
+    verification_status: UNVERIFIED
+  - part_id: VX-PUR-007
+    part_name: Physical Emergency-Stop Switch (Hardware Power Disconnect)
+    quantity: 1
+    manufacturing_method: PURCHASE
+    material: Electrical Safety
+    dimensions: "TBD"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "Latching NC mushroom E-stop rated for actuator supply"
+    verification_status: UNVERIFIED
+  - part_id: VX-PUR-008
+    part_name: Fuses, Fuse Holders, Electrical Connectors & Wiring Harness
+    quantity: 1
+    manufacturing_method: PURCHASE
+    material: Electrical
+    dimensions: "TBD"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "TBD"
+    verification_status: UNVERIFIED
+
+  # --- METAL_HARDWARE ---
+  - part_id: VX-MTL-001
+    part_name: Ball Bearings (Main Rotating Joints)
+    quantity: 4
+    manufacturing_method: METAL_HARDWARE
+    material: Chrome Steel
+    dimensions: "608ZZ (22mm OD x 8mm ID x 7mm W) provisional"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "608ZZ (provisional)"
+    verification_status: UNVERIFIED
+  - part_id: VX-MTL-002
+    part_name: Metal Joint Shafts
+    quantity: 3
+    manufacturing_method: METAL_HARDWARE
+    material: Stainless Steel
+    dimensions: "8mm diameter x TBD length"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "8mm hardened/stainless shaft"
+    verification_status: UNVERIFIED
+  - part_id: VX-MTL-003
+    part_name: Metal Servo Horns (25T / Matching Spline)
+    quantity: 4
+    manufacturing_method: METAL_HARDWARE
+    material: Aluminium
+    dimensions: "TBD (match selected servos)"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "CNC aluminium servo horn"
+    verification_status: UNVERIFIED
+  - part_id: VX-MTL-004
+    part_name: M3/M4 Bolts, Locknuts, Washers & Heat-Set Brass Inserts
+    quantity: 1
+    manufacturing_method: METAL_HARDWARE
+    material: Stainless Steel / Brass
+    dimensions: "M3 & M4 assortment"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "DIN 912 / ISO 4762 + brass heat-set inserts"
+    verification_status: UNVERIFIED
+
+  # --- OPTIONAL ---
+  - part_id: VX-OPT-001
+    part_name: Internal Metal Reinforcement Rods / Aluminium Flat Bar (Upper Arm & Forearm)
+    quantity: 2
+    manufacturing_method: OPTIONAL
+    material: Aluminium or Steel
+    dimensions: "TBD"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "Optional internal stiffener"
+    verification_status: UNVERIFIED
+  - part_id: VX-OPT-002
+    part_name: Replaceable Soft TPU/Rubber Gripper Pads
+    quantity: 2
+    manufacturing_method: OPTIONAL
+    material: TPU / Silicone
+    dimensions: "12mm x 25mm x 2mm (provisional)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "Optional high-friction jaw pads"
+    verification_status: UNVERIFIED
+
+summary:
+  unique_printable_parts: 16
+  total_printable_quantity: 23
+  unique_purchased_components: 8
+  unique_metal_hardware_items: 4
+  unique_optional_components: 2
+  estimated_total_filament_g: TBD
+  estimated_total_cost: TBD

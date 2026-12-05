@@ -141,3 +141,22 @@ def test_full_urdf_limits_and_negative_mimic_desync(tmp_path: Path) -> None:
         limits,
     )
     assert any("mimic desync" in e.lower() for e in errs)
+
+
+def test_nonfinite_joint_or_mimic_rejected() -> None:
+    limits = coll_val.parse_urdf_joint_limits()
+    cfg = {"base_joint": float("nan"), "shoulder_joint": 0.0, "elbow_joint": 0.0,
+           "gripper_joint": 0.0, "gripper_mimic_joint": float("nan")}
+    errors = coll_val.validate_joint_configuration(cfg, limits)
+    assert any("not finite" in e for e in errors)
+    assert any("mimic desync" in e.lower() for e in errors)
+
+
+def test_sampling_preserves_exact_urdf_endpoints() -> None:
+    limits = coll_val.parse_urdf_joint_limits()
+    report = coll_val.validate_collision_clearance()
+    for joint, key in (("base_joint", "base_rad"), ("shoulder_joint", "shoulder_rad"),
+                       ("elbow_joint", "elbow_rad"), ("gripper_joint", "gripper_rad")):
+        samples = report["sampling_resolution"][key]
+        assert samples[0] == limits[joint]["lower_rad"]
+        assert samples[-1] == limits[joint]["upper_rad"]

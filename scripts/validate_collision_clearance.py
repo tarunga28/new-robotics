@@ -124,6 +124,9 @@ def validate_joint_configuration(
         if val is None:
             errors.append(f"Missing required actuator joint '{jname}'")
             continue
+        if not math.isfinite(val):
+            errors.append(f"{jname} is not finite")
+            continue
         lo = limits[jname]["lower_rad"]
         hi = limits[jname]["upper_rad"]
         if lo is not None and val < lo - 1e-6:
@@ -134,7 +137,7 @@ def validate_joint_configuration(
         mult = limits["gripper_mimic_joint"]["mimic_multiplier"] or -1.0
         expected = config_rad["gripper_joint"] * mult
         actual = config_rad["gripper_mimic_joint"]
-        if abs(actual - expected) > 1e-4:
+        if not math.isfinite(actual) or not math.isfinite(expected) or abs(actual - expected) > 1e-4:
             errors.append(
                 f"Gripper mimic desync: right={actual:.4f} rad, expected={expected:.4f} rad (multiplier={mult})"
             )
@@ -394,7 +397,7 @@ def validate_collision_clearance(
     def sample_full_range(jname: str, steps: int = 5) -> list[float]:
         lo = float(limits[jname]["lower_rad"])
         hi = float(limits[jname]["upper_rad"])
-        return [round(float(v), 4) for v in np.linspace(lo, hi, steps)]
+        return [float(v) for v in np.linspace(lo, hi, steps)]
 
     base_samples = sample_full_range("base_joint", 5)
     shoulder_samples = sample_full_range("shoulder_joint", 5)
@@ -467,7 +470,7 @@ def validate_collision_clearance(
 
                     if loaded_meshes:
                         transforms = compute_component_world_transforms(cfg, c)
-                        cfg_deg = {k: round(math.degrees(v), 2) for k, v in cfg.items()}
+                        cfg_deg = {k: math.degrees(v) for k, v in cfg.items()}
                         pairs: list[tuple[str, str]] = []
                         for m_c in moving_comps:
                             for s_c in stationary_comps:
@@ -515,7 +518,8 @@ def validate_collision_clearance(
             "elbow_rad": elbow_samples,
             "gripper_rad": gripper_samples,
             "total_deterministic_poses": evaluated_poses,
-            "discrete_sampling_limitation": "Discrete grid sampling across exact URDF limits; continuous swept-volume collision checking is not yet implemented.",
+            "discrete_sampling_limitation": "Only grid points are checked. Every interval between them, including simultaneous joint motions, remains unverified; no adaptive or continuous swept-volume checking is implemented.",
+            "geometry_limitations": "Coplanar overlaps, surface touching, boundary intersections and containment of vertices beyond the first 64 candidates may be missed; contact is not distinguished from penetration.",
         },
         "stl_inventory_check": {
             "checked": stl_dir is not None,
@@ -528,8 +532,12 @@ def validate_collision_clearance(
             "counts_by_component_pair": dict(sorted(counts_by_pair.items(), key=lambda kv: -kv[1])),
             "unique_colliding_pairs": len(counts_by_pair),
             "unique_colliding_configurations": len(counts_by_config),
+            "counts_by_joint_configuration": counts_by_config,
+            "classification": "Unresolved surface intersection or containment; touching and coplanar cases are not reliably classified.",
+            "excluded_pairs": [sorted(pair) for pair in sorted(DOCUMENTED_MATING_EXCLUSIONS, key=lambda p: sorted(p))],
+            "exclusion_limitation": "Whole-pair exclusions are not evidence of clearance; mating regions and interference outside them are not checked.",
         },
-        "unexpected_collisions": collisions[:250],
+        "unexpected_collisions": collisions,
         "total_unexpected_collisions_found": len(collisions),
         "summary": {
             "evaluated_poses": evaluated_poses,

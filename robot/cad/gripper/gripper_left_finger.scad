@@ -1,14 +1,23 @@
 // VISION-X Gripper Left Finger (VX-3DP-009) — Provisional Template
+// Includes stiffening spine, replaceable TPU/rubber pad recess, and M3 pivot bore.
 include <../config/print_dimensions.scad>
 
 module gripper_left_finger() {
     difference() {
-        translate([-GRIPPER_FINGER_X / 2, -GRIPPER_FINGER_Y / 2, 0])
-            cube([GRIPPER_FINGER_X, GRIPPER_FINGER_Y, GRIPPER_FINGER_Z]);
+        union() {
+            translate([-GRIPPER_FINGER_X / 2, -GRIPPER_FINGER_Y / 2, 0])
+                cube([GRIPPER_FINGER_X, GRIPPER_FINGER_Y, GRIPPER_FINGER_Z]);
+            // Outer stiffening spine rib
+            translate([-2, GRIPPER_FINGER_Y / 2, 10])
+                cube([4, 2.5, GRIPPER_FINGER_Z - 14]);
+        }
         // Pivot bore along X axis
         translate([-GRIPPER_FINGER_X / 2 - 1, 0, 5])
             rotate([0, 90, 0])
                 cylinder(d = M3_CLEARANCE_D, h = GRIPPER_FINGER_X + 2);
+        // Inner face recess for replaceable TPU/silicone grip pad
+        translate([-GRIPPER_FINGER_X / 2 + 1.5, -GRIPPER_FINGER_Y / 2 - 0.1, GRIPPER_FINGER_Z - 26])
+            cube([GRIPPER_FINGER_X - 3.0, GRIPPER_PAD_RECESS + 0.1, 24]);
     }
 }
 

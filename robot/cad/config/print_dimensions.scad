@@ -88,17 +88,27 @@ CAM_HOLE_SPACING  = 28.0;
 CAM_HOLE_D        = 2.5;
 
 // --- Provisional Connected Electronics Tray & Camera Mast (UNVERIFIED) ---
-TRAY_BRIDGE_LEN   = 22.0;   // Rigid bridge from base flange (+X) to electronics tray
+PRINTER_BUILD_X   = 220.0;  // Configurable user printer build volume X (UNVERIFIED)
+PRINTER_BUILD_Y   = 220.0;  // Configurable user printer build volume Y (UNVERIFIED)
+PRINTER_BUILD_Z   = 220.0;  // Configurable user printer build volume Z (UNVERIFIED)
+
+TRAY_BRIDGE_LEN   = 22.0;   // Bolted bridge from base flange (+X) to electronics tray
 TRAY_THICKNESS    = 6.0;
 TRAY_LENGTH_X     = 110.0;
 TRAY_WIDTH_Y      = 120.0;
+TRAY_BOLT_SPACING_Y = 30.0; // 2x M4 bolted clamp spacing at base interface
 RPI5_TRAY_X       = 10.0;   // Local X offset on tray
 RPI5_TRAY_Y       = -54.0;  // Local Y offset on tray
+RPI5_STANDOFF_H   = 5.0;    // Internal PCB standoff height
 ESP32_TRAY_X      = 20.0;   // Local X offset on tray
 ESP32_TRAY_Y      = 16.0;   // Local Y offset on tray
+ESP32_STANDOFF_H  = 4.0;    // Internal PCB standoff height
+CASE_LID_THICKNESS = 2.8;   // Removable enclosure lid thickness
+GRIPPER_PAD_RECESS = 1.5;   // Recess depth for replaceable TPU/rubber grip pad
 
-CAM_MAST_BRIDGE_L = 24.0;   // Rigid bridge from base flange (-X) to fixed camera mast
+CAM_MAST_BRIDGE_L = 24.0;   // Bolted bridge from base flange (-X) to fixed camera mast
 CAM_MAST_POST_W   = 18.0;
-CAM_MAST_HEIGHT   = 320.0;  // Fixed workspace camera height (UNVERIFIED)
+CAM_MAST_HEIGHT   = 320.0;  // Total fixed workspace camera height (UNVERIFIED)
+CAM_MAST_SEGMENT_H = 160.0; // Split segment height (<= PRINTER_BUILD_Z)
 CAM_MAST_ARM_LEN  = 45.0;   // Forward overhang toward workspace (UNVERIFIED)
 CAM_TILT_DEG      = 35.0;   // Downward viewing angle (UNVERIFIED)

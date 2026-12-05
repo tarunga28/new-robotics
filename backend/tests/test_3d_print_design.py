@@ -151,6 +151,16 @@ def test_articulated_preview_pose_and_clearances() -> None:
     assert wrist_z > electronics_top_z + 200.0
 
 
+def test_split_camera_mast_fits_printer_build_volume() -> None:
+    cfg = validator.load_yaml(validator.PRINT_CFG_PATH)
+    bv = cfg["printer_build_volume_mm"]
+    assert bv["status"] == "UNVERIFIED"
+    assert bv["camera_mast_segment_height_mm"] <= bv["z"]
+    mast_txt = (REPO_ROOT / "robot" / "cad" / "electronics" / "camera_mast.scad").read_text(encoding="utf-8")
+    assert "module camera_mast_lower()" in mast_txt
+    assert "module camera_mast_upper()" in mast_txt
+
+
 def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:
     from app.kinematics.forward_kinematics import ForwardKinematicsEngine
     from app.robot import load_urdf

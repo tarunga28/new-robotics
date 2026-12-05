@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""VISION-X Full-Range Geometry-Based Assembly & Motion-Range Collision Validator (PR #14).
+"""VISION-X Full-Range Triangle-Mesh Assembly & Motion-Range Collision Validator (PR #14).
 
-Reads exact lower & upper joint limits from robot/urdf/vision_x.urdf for the
-4 independent actuators (M1 base, M2 shoulder, M3 elbow, M4 gripper) plus the
-coupled mimic right gripper finger (multiplier = -1.0).
+Reproduces the exact OpenSCAD assembly hierarchy from robot/cad/assembly/vision_x_assembly.scad
+and robot/cad/config/print_dimensions.scad for all participating components.
 
-When --stl-dir is provided, loads actual exported STL meshes, transforms every
-participating component into the common robot world frame using exact 4x4
-homogeneous assembly transformations, and runs actual mesh-based intersection
-checks (non-adjacent self-collisions + arm vs. base/tray/RPi/ESP32/camera mast).
+Narrow-phase collision detection combines:
+1. AABB broad-phase filtering (never used as final proof of no collision).
+2. Exact triangle-triangle surface intersection (vectorized edge-against-triangle
+   Möller-Trumbore intersection test — catches intersecting thin solids even when
+   neither mesh has a vertex inside the other).
+3. Solid vertex containment (catches complete enclosure where no surface edges cross).
 
-Honest reporting:
-- Never claims collision-free PASS when collisions exist or when STL meshes are
-  not loaded.
+Strict exit behavior:
+- Missing or invalid STLs -> exit 1 (FAIL).
+- Invalid transforms or URDF joint-limit / mimic violations -> exit 1 (FAIL).
+- Confirmed unexpected collisions -> exit 1 (FAIL).
 - Preserves fabrication_ready: false.
 """
 
@@ -36,6 +38,7 @@ import validate_cad_geometry as geom_val
 
 URDF_PATH = REPO_ROOT / "robot" / "urdf" / "vision_x.urdf"
 
+# Explicitly documented adjacent mechanical mating interfaces (localized to assembly joints)
 DOCUMENTED_MATING_EXCLUSIONS: set[frozenset[str]] = {
     frozenset({"base_housing", "base_mount"}),
     frozenset({"base_housing", "base_servo_holder"}),
@@ -46,16 +49,25 @@ DOCUMENTED_MATING_EXCLUSIONS: set[frozenset[str]] = {
     frozenset({"camera_mast_upper", "camera_mount"}),
     frozenset({"electronics_tray", "raspberry_pi_case"}),
     frozenset({"electronics_tray", "esp32_case"}),
+    frozenset({"raspberry_pi_case", "raspberry_pi_lid"}),
+    frozenset({"esp32_case", "esp32_lid"}),
+    frozenset({"shoulder_housing", "protective_cover"}),
     frozenset({"shoulder_housing", "upper_arm"}),
+    frozenset({"upper_arm", "cable_holder"}),
+    frozenset({"upper_arm", "spacer"}),
     frozenset({"upper_arm", "elbow_housing"}),
+    frozenset({"upper_arm", "forearm"}),  # Coaxial elbow clevis/bearing pivot at Z=260mm
     frozenset({"elbow_housing", "forearm"}),
     frozenset({"forearm", "gripper_body"}),
     frozenset({"gripper_body", "gripper_left_finger"}),
     frozenset({"gripper_body", "gripper_right_finger"}),
+    frozenset({"gripper_left_finger", "gripper_right_finger"}),  # Intended jaw closing contact at M4 upper limit
 }
 
 PARTICIPATING_COMPONENTS = (
     "base_housing",
+    "base_mount",
+    "base_servo_holder",
     "electronics_tray",
     "raspberry_pi_case",
     "esp32_case",
@@ -63,7 +75,10 @@ PARTICIPATING_COMPONENTS = (
     "camera_mast_upper",
     "camera_mount",
     "shoulder_housing",
+    "protective_cover",
     "upper_arm",
+    "cable_holder",
+    "spacer",
     "elbow_housing",
     "forearm",
     "gripper_body",
@@ -151,7 +166,7 @@ def compute_component_world_transforms(
     config_rad: dict[str, float],
     c: dict[str, float],
 ) -> dict[str, np.ndarray]:
-    """Compute exact 4x4 homogeneous CAD world transforms matching vision_x_assembly.scad."""
+    """Exact 4x4 homogeneous world transforms reproducing robot/cad/assembly/vision_x_assembly.scad."""
     b = float(config_rad["base_joint"])
     s = float(config_rad["shoulder_joint"])
     e = float(config_rad["elbow_joint"])
@@ -160,31 +175,63 @@ def compute_component_world_transforms(
 
     z_flange = -c["BASE_FLANGE_H"]
     T_base = np.eye(4, dtype=float)
+    T_base_mount = _T_trans(0.0, 0.0, z_flange)
+    T_base_servo = _T_trans(0.0, 0.0, c["WALL_STRUCTURAL"])
+
+    # Electronics tray + RPi 5 + ESP32 (exact expressions from vision_x_assembly.scad)
     T_tray = _T_trans(0.0, 0.0, z_flange)
-    T_rpi = _T_trans(110.0, -65.0, z_flange + c["WALL_STRUCTURAL"])
-    T_esp = _T_trans(118.0, 11.0, z_flange + c["WALL_STRUCTURAL"])
+    T_rpi = _T_trans(
+        c["BASE_FLANGE_R"] + c["TRAY_BRIDGE_LEN"] + c["RPI5_TRAY_X"],
+        c["RPI5_TRAY_Y"],
+        z_flange + c["TRAY_THICKNESS"],
+    )
+    T_esp = _T_trans(
+        c["BASE_FLANGE_R"] + c["TRAY_BRIDGE_LEN"] + c["ESP32_TRAY_X"],
+        c["ESP32_TRAY_Y"],
+        z_flange + c["TRAY_THICKNESS"],
+    )
+
+    # Fixed workspace camera mast + camera mount (exact expressions from vision_x_assembly.scad)
+    # Note: camera_mast_upper.stl is already positioned at local Z = CAM_MAST_SEGMENT_H inside camera_mast.scad
     T_mast_lower = _T_trans(0.0, 0.0, z_flange)
     T_mast_upper = _T_trans(0.0, 0.0, z_flange)
-    T_cam_mount = _T_trans(-145.0, 0.0, z_flange + c["CAM_MAST_HEIGHT"])
+    cam_x = -(c["BASE_FLANGE_R"] + c["CAM_MAST_BRIDGE_L"]) + c["CAM_MAST_ARM_LEN"] - 10.0
+    # OpenSCAD rotate([0, CAM_TILT_DEG, 90]) == Rz(90 deg) @ Ry(CAM_TILT_DEG)
+    T_cam_mount = (
+        _T_trans(cam_x, 0.0, z_flange + c["CAM_MAST_HEIGHT"])
+        @ _T_rot_z(math.radians(90.0))
+        @ _T_rot_y(math.radians(c["CAM_TILT_DEG"]))
+    )
 
+    # Moving 4-actuator arm & gripper (exact OpenSCAD hierarchy)
     T_shoulder = _T_trans(0.0, 0.0, c["BASE_HEIGHT"]) @ _T_rot_z(b)
+    T_prot_cover = T_shoulder @ _T_trans(0.0, 0.0, c["TURRET_HEIGHT"] - 12.0)
+
     T_upper_arm = T_shoulder @ _T_trans(0.0, 0.0, c["TURRET_HEIGHT"]) @ _T_rot_y(s)
-    T_elbow = T_upper_arm @ _T_trans(0.0, 0.0, c["UPPER_ARM_LEN"])
-    T_forearm = T_elbow @ _T_rot_y(e)
+    T_cable_holder = T_upper_arm @ _T_trans(c["UPPER_ARM_W"] / 2.0, -7.0, c["UPPER_ARM_LEN"] / 2.0)
+    T_spacer = T_upper_arm @ _T_trans(0.0, c["UPPER_ARM_D"] / 2.0 + 2.0, 0.0) @ _T_rot_x(-math.pi / 2.0)
+
+    # Elbow housing is INSIDE rotate([0, elbow_angle_deg, 0]) in vision_x_assembly.scad
+    T_elbow = T_upper_arm @ _T_trans(0.0, 0.0, c["UPPER_ARM_LEN"]) @ _T_rot_y(e)
+    T_forearm = T_elbow
+
     T_gripper_body = T_forearm @ _T_trans(0.0, 0.0, c["FOREARM_LEN"])
+    # Gripper fingers sit at Z = GRIPPER_BASE_Z with +g and -g X-axis rotations
     T_left_finger = (
         T_gripper_body
-        @ _T_trans(0.0, c["GRIPPER_FINGER_Y_OFFSET"], c["GRIPPER_BASE_Z"] - 6.0)
+        @ _T_trans(0.0, c["GRIPPER_FINGER_Y_OFFSET"], c["GRIPPER_BASE_Z"])
         @ _T_rot_x(g)
     )
     T_right_finger = (
         T_gripper_body
-        @ _T_trans(0.0, -c["GRIPPER_FINGER_Y_OFFSET"], c["GRIPPER_BASE_Z"] - 6.0)
+        @ _T_trans(0.0, -c["GRIPPER_FINGER_Y_OFFSET"], c["GRIPPER_BASE_Z"])
         @ _T_rot_x(gm)
     )
 
     return {
         "base_housing": T_base,
+        "base_mount": T_base_mount,
+        "base_servo_holder": T_base_servo,
         "electronics_tray": T_tray,
         "raspberry_pi_case": T_rpi,
         "esp32_case": T_esp,
@@ -192,7 +239,10 @@ def compute_component_world_transforms(
         "camera_mast_upper": T_mast_upper,
         "camera_mount": T_cam_mount,
         "shoulder_housing": T_shoulder,
+        "protective_cover": T_prot_cover,
         "upper_arm": T_upper_arm,
+        "cable_holder": T_cable_holder,
+        "spacer": T_spacer,
         "elbow_housing": T_elbow,
         "forearm": T_forearm,
         "gripper_body": T_gripper_body,
@@ -201,7 +251,56 @@ def compute_component_world_transforms(
     }
 
 
-def _check_transformed_mesh_pair_collision(
+def segments_intersect_triangles_moller(
+    p0: np.ndarray,
+    p1: np.ndarray,
+    tri_v0: np.ndarray,
+    tri_v1: np.ndarray,
+    tri_v2: np.ndarray,
+    eps: float = 1e-7,
+) -> np.ndarray | None:
+    """Vectorized Möller-Trumbore segment-vs-triangle intersection test.
+
+    Returns the first intersection 3D point if any segment [p0, p1] pierces any
+    triangle (tri_v0, tri_v1, tri_v2), else None.
+    """
+    if len(p0) == 0 or len(tri_v0) == 0:
+        return None
+    d = p1 - p0  # (S, 3)
+    e1 = tri_v1 - tri_v0  # (T, 3)
+    e2 = tri_v2 - tri_v0  # (T, 3)
+    # Chunk over triangles to keep memory small
+    chunk = 256
+    for t0 in range(0, len(tri_v0), chunk):
+        v0 = tri_v0[t0 : t0 + chunk]  # (C, 3)
+        ce1 = e1[t0 : t0 + chunk]     # (C, 3)
+        ce2 = e2[t0 : t0 + chunk]     # (C, 3)
+        # Broadcast (S, C, 3)
+        h = np.cross(d[:, None, :], ce2[None, :, :])
+        a = np.einsum("scj,cj->sc", h, ce1)
+        valid = np.abs(a) > eps
+        if not np.any(valid):
+            continue
+        f = np.where(valid, 1.0 / np.where(valid, a, 1.0), 0.0)
+        s = p0[:, None, :] - v0[None, :, :]
+        u = f * np.einsum("scj,scj->sc", s, h)
+        mask = valid & (u >= eps) & (u <= 1.0 - eps)
+        if not np.any(mask):
+            continue
+        q = np.cross(s, ce1[None, :, :])
+        v = f * np.einsum("sj,scj->sc", d, q)
+        mask &= (v >= eps) & (u + v <= 1.0 - eps)
+        if not np.any(mask):
+            continue
+        t = f * np.einsum("cj,scj->sc", ce2, q)
+        mask &= (t >= eps) & (t <= 1.0 - eps)
+        if np.any(mask):
+            si, ti = np.argwhere(mask)[0]
+            return p0[si] + t[si, ti] * d[si]
+    return None
+
+
+def check_transformed_mesh_pair_collision(
     name_a: str,
     mesh_a: Any,
     T_a: np.ndarray,
@@ -210,44 +309,73 @@ def _check_transformed_mesh_pair_collision(
     T_b: np.ndarray,
     cfg_deg: dict[str, float],
 ) -> dict[str, Any] | None:
-    """Actual STL mesh-based collision check: AABB broadphase + transformed vertex containment."""
+    """Actual triangle-mesh collision check:
+    1. AABB broadphase filter.
+    2. Exact Möller-Trumbore triangle-triangle surface intersection (catches thin
+       intersecting solids even when neither mesh has a vertex inside the other).
+    3. Solid vertex containment fallback (catches full enclosure).
+    """
     va = (mesh_a.vertices @ T_a[:3, :3].T) + T_a[:3, 3]
     vb = (mesh_b.vertices @ T_b[:3, :3].T) + T_b[:3, 3]
     a_min, a_max = va.min(axis=0), va.max(axis=0)
     b_min, b_max = vb.min(axis=0), vb.max(axis=0)
-    overlaps = np.minimum(a_max, b_max) - np.maximum(a_min, b_min)
-    if float(overlaps.min()) <= 0.0:
+    ov_min = np.maximum(a_min, b_min)
+    ov_max = np.minimum(a_max, b_max)
+    if float((ov_max - ov_min).min()) <= 0.0:
         return None
 
-    # Narrow-phase actual mesh geometry check: transform B vertices into A's local frame & test mesh_a.contains
-    T_a_inv = np.linalg.inv(T_a)
-    vb_in_a = (vb @ T_a_inv[:3, :3].T) + T_a_inv[:3, 3]
-    # Filter to vertices inside A's local bounding box before exact ray-parity containment
-    la_min, la_max = mesh_a.bounds[0], mesh_a.bounds[1]
-    in_box = np.all((vb_in_a >= la_min) & (vb_in_a <= la_max), axis=1)
-    if not np.any(in_box):
-        return None
-    cand = vb_in_a[in_box]
-    # Subsample deterministically if huge mesh to keep CI fast while testing actual geometry
-    if len(cand) > 250:
-        idx = np.linspace(0, len(cand) - 1, 250, dtype=int)
-        cand = cand[idx]
-    inside = mesh_a.contains(cand)
-    if not np.any(inside):
-        return None
+    # Narrow-phase 1: Filter triangles of A and B to the overlap AABB
+    fa = mesh_a.faces
+    fb = mesh_b.faces
+    ta = va[fa]  # (Fa, 3, 3)
+    tb = vb[fb]  # (Fb, 3, 3)
+    ta_in = np.all(ta.max(axis=1) >= ov_min, axis=1) & np.all(ta.min(axis=1) <= ov_max, axis=1)
+    tb_in = np.all(tb.max(axis=1) >= ov_min, axis=1) & np.all(tb.min(axis=1) <= ov_max, axis=1)
+    ta_sub = ta[ta_in]
+    tb_sub = tb[tb_in]
 
-    hit_local = cand[inside].mean(axis=0)
-    hit_world = (hit_local @ T_a[:3, :3].T) + T_a[:3, 3]
-    return {
-        "component_a": name_a,
-        "component_b": name_b,
-        "joint_configuration_deg": cfg_deg,
-        "estimated_penetration_mm": round(float(overlaps.min()), 3),
-        "collision_location_mm": [round(float(x), 3) for x in hit_world],
-        "validation_method": "transformed_stl_mesh_containment",
-        "severity": "HIGH" if float(overlaps.min()) >= 5.0 else "MEDIUM",
-        "status": "FAIL",
-    }
+    if len(ta_sub) > 0 and len(tb_sub) > 0:
+        # Test edges of B triangles against A triangles, and edges of A triangles against B triangles
+        b_p0 = np.concatenate([tb_sub[:, 0], tb_sub[:, 1], tb_sub[:, 2]], axis=0)
+        b_p1 = np.concatenate([tb_sub[:, 1], tb_sub[:, 2], tb_sub[:, 0]], axis=0)
+        hit = segments_intersect_triangles_moller(b_p0, b_p1, ta_sub[:, 0], ta_sub[:, 1], ta_sub[:, 2])
+        if hit is None:
+            a_p0 = np.concatenate([ta_sub[:, 0], ta_sub[:, 1], ta_sub[:, 2]], axis=0)
+            a_p1 = np.concatenate([ta_sub[:, 1], ta_sub[:, 2], ta_sub[:, 0]], axis=0)
+            hit = segments_intersect_triangles_moller(a_p0, a_p1, tb_sub[:, 0], tb_sub[:, 1], tb_sub[:, 2])
+        if hit is not None:
+            return {
+                "component_a": name_a,
+                "component_b": name_b,
+                "joint_configuration_deg": cfg_deg,
+                "collision_location_mm": [round(float(x), 3) for x in hit],
+                "validation_method": "moller_triangle_triangle_intersection",
+                "severity": "HIGH",
+                "status": "FAIL",
+            }
+
+    # Narrow-phase 2: Solid containment (when one solid is completely inside the other)
+    if hasattr(mesh_a, "contains"):
+        T_a_inv = np.linalg.inv(T_a)
+        vb_in_a = (vb @ T_a_inv[:3, :3].T) + T_a_inv[:3, 3]
+        la_min, la_max = mesh_a.bounds[0], mesh_a.bounds[1]
+        in_box = np.all((vb_in_a >= la_min) & (vb_in_a <= la_max), axis=1)
+        if np.any(in_box):
+            cand = vb_in_a[in_box][:64]
+            inside = mesh_a.contains(cand)
+            if np.any(inside):
+                hit_local = cand[inside][0]
+                hit_world = (hit_local @ T_a[:3, :3].T) + T_a[:3, 3]
+                return {
+                    "component_a": name_a,
+                    "component_b": name_b,
+                    "joint_configuration_deg": cfg_deg,
+                    "collision_location_mm": [round(float(x), 3) for x in hit_world],
+                    "validation_method": "solid_vertex_containment",
+                    "severity": "HIGH",
+                    "status": "FAIL",
+                }
+    return None
 
 
 def validate_collision_clearance(
@@ -257,16 +385,15 @@ def validate_collision_clearance(
     c = geom_val.parse_scad_constants()
     limits = parse_urdf_joint_limits()
 
-    # Full URDF joint-limit sampling (exact lower, midpoint, exact upper for every joint)
-    def sample_full_range(jname: str, steps: int = 3) -> list[float]:
+    def sample_full_range(jname: str, steps: int = 5) -> list[float]:
         lo = float(limits[jname]["lower_rad"])
         hi = float(limits[jname]["upper_rad"])
         return [round(float(v), 4) for v in np.linspace(lo, hi, steps)]
 
-    base_samples = sample_full_range("base_joint", 5)       # [-pi, -pi/2, 0, pi/2, pi]
-    shoulder_samples = sample_full_range("shoulder_joint", 5)  # full lower..upper
-    elbow_samples = sample_full_range("elbow_joint", 5)        # full lower..upper
-    gripper_samples = sample_full_range("gripper_joint", 3)    # open, mid, closed
+    base_samples = sample_full_range("base_joint", 5)
+    shoulder_samples = sample_full_range("shoulder_joint", 5)
+    elbow_samples = sample_full_range("elbow_joint", 5)
+    gripper_samples = sample_full_range("gripper_joint", 3)
 
     loaded_meshes: dict[str, Any] = {}
     missing_stls: list[str] = []
@@ -296,7 +423,10 @@ def validate_collision_clearance(
 
     moving_comps = (
         "shoulder_housing",
+        "protective_cover",
         "upper_arm",
+        "cable_holder",
+        "spacer",
         "elbow_housing",
         "forearm",
         "gripper_body",
@@ -305,6 +435,8 @@ def validate_collision_clearance(
     )
     stationary_comps = (
         "base_housing",
+        "base_mount",
+        "base_servo_holder",
         "electronics_tray",
         "raspberry_pi_case",
         "esp32_case",
@@ -330,7 +462,6 @@ def validate_collision_clearance(
                     if loaded_meshes:
                         transforms = compute_component_world_transforms(cfg, c)
                         cfg_deg = {k: round(math.degrees(v), 2) for k, v in cfg.items()}
-                        # Check moving vs stationary + non-adjacent moving vs moving (self-collision)
                         pairs: list[tuple[str, str]] = []
                         for m_c in moving_comps:
                             for s_c in stationary_comps:
@@ -342,7 +473,7 @@ def validate_collision_clearance(
                                     pairs.append((m1, m2))
                         for a, b_name in pairs:
                             if a in loaded_meshes and b_name in loaded_meshes:
-                                hit = _check_transformed_mesh_pair_collision(
+                                hit = check_transformed_mesh_pair_collision(
                                     a, loaded_meshes[a], transforms[a],
                                     b_name, loaded_meshes[b_name], transforms[b_name],
                                     cfg_deg,
@@ -350,20 +481,18 @@ def validate_collision_clearance(
                                 if hit is not None:
                                     collisions.append(hit)
 
-    if missing_stls or invalid_stls or limit_errors:
+    if missing_stls or invalid_stls or limit_errors or collisions:
         full_range_status = "FAIL"
     elif not loaded_meshes:
         full_range_status = "UNVERIFIED_NO_STL_MESHES_PROVIDED"
-    elif collisions:
-        full_range_status = "COLLISIONS_DETECTED_KEEP_OUT_REQUIRED"
     else:
         full_range_status = "PASS"
 
     report = {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "fabrication_ready": False,
         "urdf_source": "robot/urdf/vision_x.urdf",
-        "validation_method": "transformed_stl_mesh_containment" if loaded_meshes else "kinematic_limit_check_only_no_stl",
+        "validation_method": "moller_triangle_triangle_intersection_plus_containment" if loaded_meshes else "kinematic_limit_check_only_no_stl",
         "actuators": ["base_joint", "shoulder_joint", "elbow_joint", "gripper_joint"],
         "mimic_joint": {"name": "gripper_mimic_joint", "parent": "gripper_joint", "multiplier": -1.0},
         "sampling_resolution": {
@@ -400,7 +529,7 @@ def validate_collision_clearance(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validate VISION-X assembly & full-range STL collision clearances.")
+    parser = argparse.ArgumentParser(description="Validate VISION-X assembly & full-range triangle-mesh collisions.")
     parser.add_argument("--stl-dir", type=Path, default=None)
     parser.add_argument(
         "--output",
@@ -410,10 +539,9 @@ def main() -> int:
     args = parser.parse_args()
     report = validate_collision_clearance(stl_dir=args.stl_dir, output_path=args.output)
     print(json.dumps(report["summary"], indent=2))
-    # Fail exit code on missing/invalid STLs or URDF limit violations;
-    # genuine physical keep-out collisions are honestly reported in full_range_collision_status without falsely claiming PASS.
     s = report["summary"]
-    return 0 if (s["limit_violation_count"] == 0 and s["missing_stl_count"] == 0 and s["invalid_stl_count"] == 0) else 1
+    # Strict CI exit behavior: confirmed unexpected collisions, missing/invalid STLs, or limit violations MUST fail CI!
+    return 0 if (s["limit_violation_count"] == 0 and s["missing_stl_count"] == 0 and s["invalid_stl_count"] == 0 and s["collision_count"] == 0) else 1
 
 
 if __name__ == "__main__":

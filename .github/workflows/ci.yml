@@ -188,15 +188,15 @@ jobs:
                   ["--autocenter", "--viewall"],
               ),
               "interface_gripper": (
-                  "include <../config/print_dimensions.scad>\nuse <../gripper/gripper_body.scad>\nuse <../gripper/gripper_left_finger.scad>\nuse <../gripper/gripper_right_finger.scad>\ngripper_body();\ntranslate([0, GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z - 6]) rotate([15, 0, 0]) gripper_left_finger();\ntranslate([0, -GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z - 6]) rotate([-15, 0, 0]) gripper_right_finger();\n",
+                  "include <../config/print_dimensions.scad>\nuse <../gripper/gripper_body.scad>\nuse <../gripper/gripper_left_finger.scad>\nuse <../gripper/gripper_right_finger.scad>\ngripper_body();\ntranslate([0, GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z]) rotate([15, 0, 0]) gripper_left_finger();\ntranslate([0, -GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z]) rotate([-15, 0, 0]) gripper_right_finger();\n",
                   ["--autocenter", "--viewall"],
               ),
               "interface_camera_mast": (
-                  "include <../config/print_dimensions.scad>\nuse <../electronics/camera_mast.scad>\nuse <../electronics/camera_mount.scad>\ncamera_mast();\ntranslate([-145, 0, CAM_MAST_HEIGHT]) camera_mount();\n",
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/camera_mast.scad>\nuse <../electronics/camera_mount.scad>\ncamera_mast();\ntranslate([-(BASE_FLANGE_R + CAM_MAST_BRIDGE_L) + CAM_MAST_ARM_LEN - 10, 0, CAM_MAST_HEIGHT]) rotate([0, CAM_TILT_DEG, 90]) camera_mount();\n",
                   ["--autocenter", "--viewall"],
               ),
               "interface_electronics_tray": (
-                  "include <../config/print_dimensions.scad>\nuse <../electronics/electronics_tray.scad>\nuse <../electronics/raspberry_pi_case.scad>\nuse <../electronics/esp32_case.scad>\nelectronics_tray();\ntranslate([110, -65, WALL_STRUCTURAL]) raspberry_pi_case();\ntranslate([118, 11, WALL_STRUCTURAL]) esp32_case();\n",
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/electronics_tray.scad>\nuse <../electronics/raspberry_pi_case.scad>\nuse <../electronics/esp32_case.scad>\nelectronics_tray();\ntranslate([BASE_FLANGE_R + TRAY_BRIDGE_LEN + RPI5_TRAY_X, RPI5_TRAY_Y, TRAY_THICKNESS]) raspberry_pi_case();\ntranslate([BASE_FLANGE_R + TRAY_BRIDGE_LEN + ESP32_TRAY_X, ESP32_TRAY_Y, TRAY_THICKNESS]) esp32_case();\n",
                   ["--autocenter", "--viewall"],
               ),
           }

@@ -391,3 +391,31 @@ printable_components:
     estimated_print_time_min: TBD
     estimated_filament_g: TBD
     status: PROVISIONAL_TEMPLATE
+  - id: electronics_tray
+    cad_file: robot/cad/electronics/electronics_tray.scad
+    urdf_link: base_link
+    material: PETG
+    alternate_materials: [ASA]
+    layer_height_mm: 0.20
+    wall_count: 4
+    infill_percent: 25
+    supports_required: false
+    orientation: flat_bottom_on_bed
+    brim_required: true
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+  - id: camera_mast
+    cad_file: robot/cad/electronics/camera_mast.scad
+    urdf_link: base_link
+    material: PETG
+    alternate_materials: [ASA, Nylon]
+    layer_height_mm: 0.20
+    wall_count: 4
+    infill_percent: 30
+    supports_required: false
+    orientation: side_flat_on_bed
+    brim_required: true
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE

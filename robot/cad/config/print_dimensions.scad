@@ -38,9 +38,10 @@ GRIPPER_FINGER_Y  = 10.0;
 GRIPPER_FINGER_Z  = 50.0;
 GRIPPER_FINGER_Y_OFFSET = 18.0;
 
-// --- Wall Thicknesses (mm) ---
-WALL_STRUCTURAL   = 3.2;
-WALL_ENCLOSURE    = 2.8;
+// --- Wall Thicknesses & Joint Clevis Margin (mm) ---
+WALL_STRUCTURAL    = 3.2;
+WALL_ENCLOSURE     = 2.8;
+JOINT_CLEVIS_MARGIN = 12.0; // Boss/ear overhang around coaxial pivot bores (z=0 and z=L)
 
 // --- Provisional Hardware Interfaces (UNVERIFIED — measure before printing) ---
 SERVO_STD_L       = 40.5;
@@ -85,3 +86,19 @@ CAM_MOUNT_W       = 38.0;
 CAM_MOUNT_H       = 38.0;
 CAM_HOLE_SPACING  = 28.0;
 CAM_HOLE_D        = 2.5;
+
+// --- Provisional Connected Electronics Tray & Camera Mast (UNVERIFIED) ---
+TRAY_BRIDGE_LEN   = 22.0;   // Rigid bridge from base flange (+X) to electronics tray
+TRAY_THICKNESS    = 6.0;
+TRAY_LENGTH_X     = 110.0;
+TRAY_WIDTH_Y      = 120.0;
+RPI5_TRAY_X       = 10.0;   // Local X offset on tray
+RPI5_TRAY_Y       = -54.0;  // Local Y offset on tray
+ESP32_TRAY_X      = 20.0;   // Local X offset on tray
+ESP32_TRAY_Y      = 16.0;   // Local Y offset on tray
+
+CAM_MAST_BRIDGE_L = 24.0;   // Rigid bridge from base flange (-X) to fixed camera mast
+CAM_MAST_POST_W   = 18.0;
+CAM_MAST_HEIGHT   = 320.0;  // Fixed workspace camera height (UNVERIFIED)
+CAM_MAST_ARM_LEN  = 45.0;   // Forward overhang toward workspace (UNVERIFIED)
+CAM_TILT_DEG      = 35.0;   // Downward viewing angle (UNVERIFIED)

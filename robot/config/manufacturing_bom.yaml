@@ -187,6 +187,28 @@ components:
     estimated_price: TBD
     supplier_spec: "robot/cad/accessories/spacer.scad"
     verification_status: UNVERIFIED
+  - part_id: VX-3DP-017
+    part_name: Connected Electronics Mounting Tray (RPi 5 + ESP32)
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "132mm x 120mm x 6mm (provisional)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/electronics/electronics_tray.scad"
+    verification_status: UNVERIFIED
+  - part_id: VX-3DP-018
+    part_name: Fixed Workspace Camera Mast
+    quantity: 1
+    manufacturing_method: 3D_PRINT
+    material: PETG
+    dimensions: "H 320mm x 18mm post + base bridge (provisional, UNVERIFIED)"
+    estimated_mass_g: TBD
+    estimated_filament_g: TBD
+    estimated_price: TBD
+    supplier_spec: "robot/cad/electronics/camera_mast.scad"
+    verification_status: UNVERIFIED
 
   # --- PURCHASE (Electronics, Actuators, Safety) ---
   - part_id: VX-PUR-001
@@ -349,8 +371,8 @@ components:
     verification_status: UNVERIFIED
 
 summary:
-  unique_printable_parts: 16
-  total_printable_quantity: 23
+  unique_printable_parts: 18
+  total_printable_quantity: 25
   unique_purchased_components: 8
   unique_metal_hardware_items: 4
   unique_optional_components: 2

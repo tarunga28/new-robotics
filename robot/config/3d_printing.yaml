@@ -32,6 +32,13 @@ tolerances_mm:
   fastener_clearance: 0.30
   minimum_wall_thickness: 2.4
 
+printer_build_volume_mm:
+  status: UNVERIFIED
+  x: 220.0
+  y: 220.0
+  z: 220.0
+  camera_mast_segment_height_mm: 160.0
+
 robot_dimensions_mm:
   # Canonical URDF/MJCF kinematic dimensions (verified against vision_x.urdf)
   base_radius: 65.0

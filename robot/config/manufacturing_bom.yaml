@@ -199,11 +199,11 @@ components:
     supplier_spec: "robot/cad/electronics/electronics_tray.scad"
     verification_status: UNVERIFIED
   - part_id: VX-3DP-018
-    part_name: Fixed Workspace Camera Mast
+    part_name: Fixed Workspace Camera Mast (2-Section Split + Base Gusset)
     quantity: 1
     manufacturing_method: 3D_PRINT
     material: PETG
-    dimensions: "H 320mm x 18mm post + base bridge (provisional, UNVERIFIED)"
+    dimensions: "2x 160mm segments (320mm total) x 18mm post + bolted base bridge (provisional, UNVERIFIED)"
     estimated_mass_g: TBD
     estimated_filament_g: TBD
     estimated_price: TBD

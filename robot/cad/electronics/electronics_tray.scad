@@ -1,34 +1,39 @@
 // VISION-X Connected Electronics Mounting Tray (VX-3DP-017) — Provisional Template
-// Mechanically bolts to the stationary base flange (+X side) via 2x M4 bolts + side gussets.
+// Placed at global XY origin (Z = -BASE_FLANGE_H); co-bolted directly to the stationary base flange
+// via the exact 2x M4 base holes at 45 deg (+47.0226, +47.0226) and 315 deg (+47.0226, -47.0226).
 include <../config/print_dimensions.scad>
 
 module electronics_tray() {
+    deck_x0 = BASE_FLANGE_R + TRAY_BRIDGE_LEN;
     difference() {
         union() {
-            // Reinforced bolted mounting clamp boss overlapping stationary base flange (+X)
-            translate([-14, -24, 0])
-                cube([TRAY_BRIDGE_LEN + 14, 48, TRAY_THICKNESS + 2]);
+            // Base-flange mounting lug spanning both +X M4 holes at (BASE_HOLE_XY, +-BASE_HOLE_XY)
+            translate([BASE_HOLE_XY - 8, -(BASE_HOLE_XY + 8), 0])
+                cube([deck_x0 - (BASE_HOLE_XY - 8), 2 * (BASE_HOLE_XY + 8), TRAY_THICKNESS]);
             // Main electronics deck
-            translate([TRAY_BRIDGE_LEN, -TRAY_WIDTH_Y / 2, 0])
+            translate([deck_x0, -TRAY_WIDTH_Y / 2, 0])
                 cube([TRAY_LENGTH_X, TRAY_WIDTH_Y, TRAY_THICKNESS]);
             // Triangular stiffening gussets on both sides of bridge
             for (sy = [-1, 1]) {
-                translate([0, sy * 22 - 2, TRAY_THICKNESS])
+                translate([BASE_FLANGE_R, sy * 48 - 2, TRAY_THICKNESS])
                     linear_extrude(height = 4)
-                        polygon(points = [[0, 0], [TRAY_BRIDGE_LEN + 8, 0], [TRAY_BRIDGE_LEN + 8, sy * 18]]);
+                        polygon(points = [[0, 0], [TRAY_BRIDGE_LEN + 10, 0], [TRAY_BRIDGE_LEN + 10, sy * 10]]);
             }
         }
-        // 2x M4 bolted attachment holes at stationary base flange interface
+        // Clearance cutout for central base cylinder / shaft
+        translate([0, 0, -0.5])
+            cylinder(r = BASE_RADIUS - 12, h = TRAY_THICKNESS + 1);
+        // 2x EXACT M4 base flange mounting holes (45 deg & 315 deg, global +47.0226, +-47.0226)
         for (sy = [-1, 1]) {
-            translate([-7, sy * TRAY_BOLT_SPACING_Y / 2, -0.5])
-                cylinder(d = M4_CLEARANCE_D, h = TRAY_THICKNESS + 3);
+            translate([BASE_HOLE_XY, sy * BASE_HOLE_XY, -0.5])
+                cylinder(d = M4_CLEARANCE_D, h = TRAY_THICKNESS + 1);
         }
         // Cable-routing pass-through slot between base and deck
-        translate([TRAY_BRIDGE_LEN - 6, -14, -0.5])
-            cube([10, 28, TRAY_THICKNESS + 3]);
+        translate([BASE_FLANGE_R + 6, -14, -0.5])
+            cube([10, 28, TRAY_THICKNESS + 1]);
         // 4x M3 mounting holes for Raspberry Pi 5 & ESP32 enclosure ears
         for (dx = [20, TRAY_LENGTH_X - 20], dy = [-TRAY_WIDTH_Y / 2 + 12, TRAY_WIDTH_Y / 2 - 12]) {
-            translate([TRAY_BRIDGE_LEN + dx, dy, -0.5])
+            translate([deck_x0 + dx, dy, -0.5])
                 cylinder(d = M3_CLEARANCE_D, h = TRAY_THICKNESS + 1);
         }
     }

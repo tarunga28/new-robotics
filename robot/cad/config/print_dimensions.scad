@@ -16,6 +16,7 @@ BASE_RADIUS        = 65.0;
 BASE_HEIGHT        = 50.0;
 BASE_FLANGE_R      = 74.0;  // Radial wall = 74.0 - (66.5 + 4.3/2) = 5.35mm (>= MIN_WALL)
 BASE_BOLT_CIRCLE_R = 66.5;  // Shared 4x M4 bolt-circle radius (45, 135, 225, 315 deg)
+BASE_HOLE_XY       = 47.0226; // Exact 66.5 * cos(45 deg) global X/Y of the 4 base M4 holes
 BASE_FLANGE_H      = 8.0;
 
 TURRET_RADIUS     = 45.0;
@@ -109,6 +110,8 @@ GRIPPER_PAD_RECESS = 1.5;   // Recess depth for replaceable TPU/rubber grip pad
 CAM_MAST_BRIDGE_L = 24.0;   // Bolted bridge from base flange (-X) to fixed camera mast
 CAM_MAST_POST_W   = 18.0;
 CAM_MAST_HEIGHT   = 320.0;  // Total fixed workspace camera height (UNVERIFIED)
-CAM_MAST_SEGMENT_H = 160.0; // Split segment height (<= PRINTER_BUILD_Z)
+CAM_MAST_SEGMENT_H = 160.0; // Split segment height (lower + 24mm tenon = 184mm <= PRINTER_BUILD_Z)
+CAM_MAST_OVERLAP  = 24.0;   // Male/female overlapping alignment joint length
+CAM_MAST_TENON_W  = 10.0;   // Male tenon cross-section (leaves 3.75mm socket wall >= MIN_WALL)
 CAM_MAST_ARM_LEN  = 45.0;   // Forward overhang toward workspace (UNVERIFIED)
 CAM_TILT_DEG      = 35.0;   // Downward viewing angle (UNVERIFIED)

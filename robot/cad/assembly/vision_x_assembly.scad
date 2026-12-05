@@ -28,6 +28,7 @@ SHOW_ARM                = true;
 SHOW_GRIPPER            = true;
 SHOW_CAMERA             = true;
 SHOW_ELECTRONICS        = true;
+SHOW_LIDS               = true;
 SHOW_ACCESSORIES        = true;
 SHOW_REFERENCE_HARDWARE = true;
 EXPLODED_VIEW           = false;
@@ -87,32 +88,32 @@ module vision_x_assembly() {
         }
     }
 
-    // 2. Connected Electronics Tray + Raspberry Pi 5 & ESP32 Enclosures (attached to stationary base +X)
+    // 2. Connected Electronics Tray + Raspberry Pi 5 & ESP32 Enclosures (co-bolted at 45 & 315 deg)
     if (SHOW_ELECTRONICS) {
-        translate([BASE_FLANGE_R, 0, -BASE_FLANGE_H]) {
+        translate([0, 0, -BASE_FLANGE_H]) {
             color([0.18, 0.20, 0.25]) electronics_tray();
-            translate([TRAY_BRIDGE_LEN + RPI5_TRAY_X, RPI5_TRAY_Y, TRAY_THICKNESS + exp_z * 0.5]) {
-                color([0.16, 0.38, 0.26]) raspberry_pi_case();
+            translate([BASE_FLANGE_R + TRAY_BRIDGE_LEN + RPI5_TRAY_X, RPI5_TRAY_Y, TRAY_THICKNESS + exp_z * 0.5]) {
+                color([0.16, 0.38, 0.26]) raspberry_pi_case(show_lid = SHOW_LIDS, lid_lift_z = exp_z * 0.5);
                 if (SHOW_REFERENCE_HARDWARE) {
-                    translate([WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + 4])
+                    translate([WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + RPI5_STANDOFF_H])
                         ref_raspberry_pi_board();
                 }
             }
-            translate([TRAY_BRIDGE_LEN + ESP32_TRAY_X, ESP32_TRAY_Y, TRAY_THICKNESS + exp_z * 0.5]) {
-                color([0.16, 0.26, 0.44]) esp32_case();
+            translate([BASE_FLANGE_R + TRAY_BRIDGE_LEN + ESP32_TRAY_X, ESP32_TRAY_Y, TRAY_THICKNESS + exp_z * 0.5]) {
+                color([0.16, 0.26, 0.44]) esp32_case(show_lid = SHOW_LIDS, lid_lift_z = exp_z * 0.5);
                 if (SHOW_REFERENCE_HARDWARE) {
-                    translate([WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + 4])
+                    translate([WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + ESP32_STANDOFF_H])
                         ref_esp32_board();
                 }
             }
         }
     }
 
-    // 3. Fixed Workspace Camera Mast + Camera Mount (attached to stationary base -X, NOT moving arm)
+    // 3. Fixed Workspace Camera Mast + Camera Mount (co-bolted at 135 & 225 deg, NOT moving arm)
     if (SHOW_CAMERA) {
-        translate([-BASE_FLANGE_R, 0, -BASE_FLANGE_H]) {
+        translate([0, 0, -BASE_FLANGE_H]) {
             color([0.22, 0.24, 0.28]) camera_mast();
-            translate([-(CAM_MAST_BRIDGE_L) + CAM_MAST_ARM_LEN - 10, 0, CAM_MAST_HEIGHT])
+            translate([-(BASE_FLANGE_R + CAM_MAST_BRIDGE_L) + CAM_MAST_ARM_LEN - 10, 0, CAM_MAST_HEIGHT])
                 rotate([0, CAM_TILT_DEG, 90]) {
                     color([0.36, 0.28, 0.18]) camera_mount();
                     if (SHOW_REFERENCE_HARDWARE) {

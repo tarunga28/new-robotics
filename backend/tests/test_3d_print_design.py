@@ -168,6 +168,12 @@ def test_mechanical_interface_geometry_validation() -> None:
     assert res["mathematical_interface_checks_passed"] is True
     assert res["tray_holes_aligned_with_base"] is True
     assert res["mast_holes_aligned_with_base"] is True
+    assert res["enclosure_mounting_ears_global_mm"]["all_ears_inside_tray"] is True
+    assert res["enclosure_mounting_ears_global_mm"]["ear_to_ear_y_separation_mm"] > 0.0
+    assert len(res["enclosure_mounting_ears_global_mm"]["raspberry_pi_5"]) == 4
+    assert len(res["enclosure_mounting_ears_global_mm"]["esp32_devkit"]) == 4
+    assert res["lid_mounting_validation"]["lid_wall_ok"] is True
+    assert res["lid_mounting_validation"]["outer_wall_mm"] == 2.5
     assert res["camera_mast_joint"]["socket_wall_mm"] == 3.75
     assert res["camera_mast_joint"]["fits_printer_build_z"] is True
     assert res["fabrication_ready"] is False

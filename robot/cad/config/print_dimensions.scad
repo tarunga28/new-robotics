@@ -96,15 +96,21 @@ PRINTER_BUILD_Z   = 220.0;  // Configurable user printer build volume Z (UNVERIF
 TRAY_BRIDGE_LEN   = 22.0;   // Bolted bridge from base flange (+X) to electronics tray
 TRAY_THICKNESS    = 6.0;
 TRAY_LENGTH_X     = 110.0;
-TRAY_WIDTH_Y      = 120.0;
-TRAY_BOLT_SPACING_Y = 30.0; // 2x M4 bolted clamp spacing at base interface
-RPI5_TRAY_X       = 10.0;   // Local X offset on tray
-RPI5_TRAY_Y       = -54.0;  // Local Y offset on tray
+TRAY_WIDTH_Y      = 134.0;  // Sized to enclose all 8 RPi 5 & ESP32 mounting ears with >= 4.9mm margin
+TRAY_BOLT_SPACING_Y = 30.0; // Legacy reference
+RPI5_TRAY_X       = 10.0;   // Local X offset on tray deck
+RPI5_TRAY_Y       = -54.0;  // Local Y offset on tray deck
+RPI5_EAR_INSET_X  = 12.0;   // Shared RPi 5 mounting-ear X inset
+RPI5_EAR_OFFSET_Y = 3.0;    // Shared RPi 5 mounting-ear Y center offset outside case wall
 RPI5_STANDOFF_H   = 5.0;    // Internal PCB standoff height
-ESP32_TRAY_X      = 20.0;   // Local X offset on tray
-ESP32_TRAY_Y      = 16.0;   // Local Y offset on tray
+ESP32_TRAY_X      = 20.0;   // Local X offset on tray deck
+ESP32_TRAY_Y      = 22.0;   // Local Y offset on tray deck (clears RPi 5 +Y ears)
+ESP32_EAR_INSET_X = 10.0;   // Shared ESP32 mounting-ear X inset
+ESP32_EAR_OFFSET_Y = 3.0;   // Shared ESP32 mounting-ear Y center offset outside case wall
 ESP32_STANDOFF_H  = 4.0;    // Internal PCB standoff height
 CASE_LID_THICKNESS = 2.8;   // Removable enclosure lid thickness
+LID_SCREW_INSET   = 4.8;    // Corner M3 insert center inset (4.8 - 4.6/2 = 2.50mm wall >= 2.4mm)
+LID_BOSS_D        = 9.6;    // Corner lid-retention boss OD ((9.6 - 4.6)/2 = 2.50mm wall >= 2.4mm)
 GRIPPER_PAD_RECESS = 1.5;   // Recess depth for replaceable TPU/rubber grip pad
 
 CAM_MAST_BRIDGE_L = 24.0;   // Bolted bridge from base flange (-X) to fixed camera mast

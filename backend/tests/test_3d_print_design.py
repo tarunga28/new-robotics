@@ -161,6 +161,18 @@ def test_split_camera_mast_fits_printer_build_volume() -> None:
     assert "module camera_mast_upper()" in mast_txt
 
 
+def test_mechanical_interface_geometry_validation() -> None:
+    import validate_cad_geometry as geom_val
+
+    res = geom_val.validate_geometry()
+    assert res["mathematical_interface_checks_passed"] is True
+    assert res["tray_holes_aligned_with_base"] is True
+    assert res["mast_holes_aligned_with_base"] is True
+    assert res["camera_mast_joint"]["socket_wall_mm"] == 3.75
+    assert res["camera_mast_joint"]["fits_printer_build_z"] is True
+    assert res["fabrication_ready"] is False
+
+
 def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:
     from app.kinematics.forward_kinematics import ForwardKinematicsEngine
     from app.robot import load_urdf

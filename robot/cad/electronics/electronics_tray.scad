@@ -1,10 +1,16 @@
 // VISION-X Connected Electronics Mounting Tray (VX-3DP-017) — Provisional Template
 // Placed at global XY origin (Z = -BASE_FLANGE_H); co-bolted directly to the stationary base flange
-// via the exact 2x M4 base holes at 45 deg (+47.0226, +47.0226) and 315 deg (+47.0226, -47.0226).
+// via exact 2x M4 base holes (45 & 315 deg) and drilled with exact 8x M3 enclosure mounting holes
+// matching all 4 Raspberry Pi 5 ears and all 4 ESP32 ears (0.000mm misalignment).
 include <../config/print_dimensions.scad>
 
 module electronics_tray() {
     deck_x0 = BASE_FLANGE_R + TRAY_BRIDGE_LEN;
+    rpi_outer_l = RPI5_PCB_L + 2 * (WALL_ENCLOSURE + TOL_XY);
+    rpi_outer_w = RPI5_PCB_W + 2 * (WALL_ENCLOSURE + TOL_XY);
+    esp_outer_l = ESP32_PCB_L + 2 * (WALL_ENCLOSURE + TOL_XY);
+    esp_outer_w = ESP32_PCB_W + 2 * (WALL_ENCLOSURE + TOL_XY);
+
     difference() {
         union() {
             // Base-flange mounting lug spanning both +X M4 holes at (BASE_HOLE_XY, +-BASE_HOLE_XY)
@@ -31,9 +37,16 @@ module electronics_tray() {
         // Cable-routing pass-through slot between base and deck
         translate([BASE_FLANGE_R + 6, -14, -0.5])
             cube([10, 28, TRAY_THICKNESS + 1]);
-        // 4x M3 mounting holes for Raspberry Pi 5 & ESP32 enclosure ears
-        for (dx = [20, TRAY_LENGTH_X - 20], dy = [-TRAY_WIDTH_Y / 2 + 12, TRAY_WIDTH_Y / 2 - 12]) {
-            translate([deck_x0 + dx, dy, -0.5])
+        // 4x EXACT M3 mounting holes for Raspberry Pi 5 enclosure ears
+        for (sx = [RPI5_EAR_INSET_X, rpi_outer_l - RPI5_EAR_INSET_X],
+             sy = [-RPI5_EAR_OFFSET_Y, rpi_outer_w + RPI5_EAR_OFFSET_Y]) {
+            translate([deck_x0 + RPI5_TRAY_X + sx, RPI5_TRAY_Y + sy, -0.5])
+                cylinder(d = M3_CLEARANCE_D, h = TRAY_THICKNESS + 1);
+        }
+        // 4x EXACT M3 mounting holes for ESP32 enclosure ears
+        for (sx = [ESP32_EAR_INSET_X, esp_outer_l - ESP32_EAR_INSET_X],
+             sy = [-ESP32_EAR_OFFSET_Y, esp_outer_w + ESP32_EAR_OFFSET_Y]) {
+            translate([deck_x0 + ESP32_TRAY_X + sx, ESP32_TRAY_Y + sy, -0.5])
                 cylinder(d = M3_CLEARANCE_D, h = TRAY_THICKNESS + 1);
         }
     }

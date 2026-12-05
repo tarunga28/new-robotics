@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """VISION-X Full Mechanical Assembly, Mating-Interface & Tolerance Validator (PR #14).
 
-Validates all 16 mechanical mating interfaces, tolerance stackups (min/max conditions),
-cable-routing channels, and electronics clearances from actual CAD parameters and
-configs. Uses honest statuses: PASS, FAIL, UNVERIFIED, BLOCKED.
-Preserves fabrication_ready: false.
+Validates all 16 mechanical mating interfaces, orientation-aware XY/Z tolerance
+stackups (min/max conditions), cable-routing channels, and electronics clearances.
+
+Strict engineering honesty rules:
+- Separates nominal_dimensions_mm, cad_derived_dimensions_mm, measured_mesh_dimensions_mm,
+  designed_clearance_mm, assumed_tolerance_mm, and measured_physical_dimensions_mm.
+- A negative worst-case minimum clearance NEVER produces status='PASS'.
+- overall_cad_fit_status NEVER reports 'PASS' while worst-case tolerance interference
+  remains unresolved.
+- Preserves fabrication_ready: false.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -25,7 +30,6 @@ if str(REPO_ROOT / "scripts") not in sys.path:
 import validate_cad_geometry as geom_val
 
 TOLERANCE_CONFIG = REPO_ROOT / "robot" / "config" / "mechanical_tolerances.yaml"
-PRINT_CONFIG = REPO_ROOT / "robot" / "config" / "3d_printing.yaml"
 
 
 def load_tolerance_config(path: Path = TOLERANCE_CONFIG) -> dict[str, Any]:
@@ -34,14 +38,20 @@ def load_tolerance_config(path: Path = TOLERANCE_CONFIG) -> dict[str, Any]:
 
 def evaluate_tolerance_stackup(
     designed_clearance_mm: float,
-    half_band_mm: float,
+    half_band_a_mm: float,
+    half_band_b_mm: float | None = None,
+    axis_plane: str = "XY",
 ) -> dict[str, Any]:
-    """Compute worst-case min/max clearance under +/- half_band_mm on each mating part."""
-    min_c = round(designed_clearance_mm - 2.0 * half_band_mm, 3)
-    max_c = round(designed_clearance_mm + 2.0 * half_band_mm, 3)
+    """Compute worst-case min/max clearance including both mating components."""
+    hb_b = half_band_a_mm if half_band_b_mm is None else half_band_b_mm
+    total_band = half_band_a_mm + hb_b
+    min_c = round(designed_clearance_mm - total_band, 3)
+    max_c = round(designed_clearance_mm + total_band, 3)
     return {
+        "axis_plane": axis_plane,
         "designed_clearance_mm": round(designed_clearance_mm, 3),
-        "tolerance_half_band_mm": round(half_band_mm, 3),
+        "component_a_tolerance_half_band_mm": round(half_band_a_mm, 3),
+        "component_b_tolerance_half_band_mm": round(hb_b, 3),
         "worst_case_min_clearance_mm": min_c,
         "worst_case_max_clearance_mm": max_c,
         "possible_interference_at_worst_case": min_c < 0.0,
@@ -56,7 +66,8 @@ def validate_mechanical_assembly(
     if c_override:
         c.update(c_override)
     tol_cfg = load_tolerance_config()
-    half_band = float(tol_cfg["manufacturing_tolerance_assumption_mm"]["fdm_xy_half_band_mm"])
+    xy_band = float(tol_cfg["manufacturing_tolerance_assumption_mm"]["fdm_xy_half_band_mm"])
+    z_band = float(tol_cfg["manufacturing_tolerance_assumption_mm"]["fdm_z_half_band_mm"])
 
     interfaces: list[dict[str, Any]] = []
 
@@ -66,19 +77,35 @@ def validate_mechanical_assembly(
         iface_type: str,
         source_files: list[str],
         nominal_mm: float,
-        measured_cad_mm: float,
+        cad_derived_mm: float,
         designed_clearance_mm: float,
         fit_ok: bool,
         hardware_verified: bool,
         physical_reqs: list[str],
+        axis_plane: str = "XY",
+        component_b_metal_tol_mm: float | None = None,
     ) -> None:
-        stackup = evaluate_tolerance_stackup(designed_clearance_mm, half_band)
+        hb_a = xy_band if axis_plane == "XY" else z_band
+        hb_b = hb_a if component_b_metal_tol_mm is None else component_b_metal_tol_mm
+        stackup = evaluate_tolerance_stackup(designed_clearance_mm, hb_a, hb_b, axis_plane=axis_plane)
+
+        # Strict rule: negative worst-case minimum clearance NEVER produces PASS
         if not fit_ok:
             status = "FAIL"
+            fit_note = "Nominal CAD clearance is non-positive or violates minimum wall requirement."
         elif not hardware_verified:
             status = "UNVERIFIED"
+            fit_note = "Hardware datasheet dimensions are unverified; worst-case interference possible." if stackup["possible_interference_at_worst_case"] else "Hardware datasheet dimensions are unverified."
+        elif stackup["possible_interference_at_worst_case"]:
+            status = "UNVERIFIED"
+            fit_note = (
+                f"Possible worst-case interference ({stackup['worst_case_min_clearance_mm']} mm) under "
+                f"unverified assumed FDM {axis_plane} tolerance band (+/-{hb_a} mm); requires printer calibration or reaming."
+            )
         else:
             status = "PASS"
+            fit_note = "Positive clearance maintained even under assumed worst-case tolerance stackup."
+
         interfaces.append(
             {
                 "id": iface_id,
@@ -86,17 +113,20 @@ def validate_mechanical_assembly(
                 "interface_type": iface_type,
                 "source_files": source_files,
                 "nominal_dimensions_mm": round(nominal_mm, 3),
-                "measured_cad_dimensions_mm": round(measured_cad_mm, 3),
+                "cad_derived_dimensions_mm": round(cad_derived_mm, 3),
+                "measured_mesh_dimensions_mm": None,
                 "designed_clearance_mm": round(designed_clearance_mm, 3),
+                "assumed_tolerance_mm": {"axis_plane": axis_plane, "component_a_half_band_mm": hb_a, "component_b_half_band_mm": hb_b},
+                "measured_physical_dimensions_mm": None,
                 "tolerance_stackup": stackup,
                 "cad_fit_result": "PASS" if fit_ok else "FAIL",
-                "collision_result": "NO_UNINTENDED_INTERFERENCE" if fit_ok else "INTERFERENCE_DETECTED",
                 "status": status,
+                "status_reason": fit_note,
                 "remaining_physical_verification": physical_reqs,
             }
         )
 
-    # 1. Shaft & bearing diameter fit
+    # 1. Shaft & bearing diameter fit (printed bore vs metal 8mm shaft +/-0.02mm)
     shaft_bore = c["SHAFT_D"] + c["TOL_SHAFT_SLIDE"]
     add_iface(
         "shaft_to_bore_fit",
@@ -109,9 +139,11 @@ def validate_mechanical_assembly(
         shaft_bore > c["SHAFT_D"],
         True,
         ["Verify 8mm metal shaft OD with micrometer and test-print bore"],
+        axis_plane="XY",
+        component_b_metal_tol_mm=0.02,
     )
 
-    # 2. 608ZZ bearing seat fit
+    # 2. 608ZZ bearing seat fit (printed bore vs metal 22mm bearing +/-0.01mm)
     bearing_seat = c["BEARING_OD"] + c["TOL_BEARING_SEAT"]
     add_iface(
         "bearing_608zz_seat_fit",
@@ -124,9 +156,11 @@ def validate_mechanical_assembly(
         bearing_seat > c["BEARING_OD"],
         True,
         ["Test-fit physical 608ZZ bearing (22mm OD) in printed seat"],
+        axis_plane="XY",
+        component_b_metal_tol_mm=0.01,
     )
 
-    # 3. Servo mounting-hole alignment (UNVERIFIED hardware servo datasheet)
+    # 3. Servo mounting-hole alignment (UNVERIFIED hardware)
     servo_hole = c["SERVO_STD_HOLE_D"] + c["TOL_FASTENER"]
     add_iface(
         "servo_mounting_hole_alignment",
@@ -141,7 +175,7 @@ def validate_mechanical_assembly(
         ["Measure actual M1/M2/M3 servo flange hole spacing and diameter"],
     )
 
-    # 4. Servo pocket dimensions (UNVERIFIED hardware servo body)
+    # 4. Servo pocket dimensions (UNVERIFIED hardware)
     servo_pocket = c["SERVO_STD_L"] + c["TOL_XY"]
     add_iface(
         "servo_pocket_dimensions",
@@ -169,6 +203,8 @@ def validate_mechanical_assembly(
         c["M3_CLEARANCE_D"] > 3.0 and (c["LID_BOSS_D"] - c["M3_INSERT_D"]) / 2.0 >= 2.0,
         True,
         ["Verify physical M3 heat-set insert OD and pull-out strength in PETG/PLA"],
+        axis_plane="XY",
+        component_b_metal_tol_mm=0.05,
     )
 
     # 6. Base housing & base mount flange alignment (4x M4 on R=66.5mm)
@@ -184,9 +220,11 @@ def validate_mechanical_assembly(
         base_wall_r >= 2.4 and c["M4_CLEARANCE_D"] > 4.0,
         True,
         ["Verify M4 bolt engagement across base flange, tray, and mast tabs"],
+        axis_plane="XY",
+        component_b_metal_tol_mm=0.05,
     )
 
-    # 7. Shoulder pivot alignment (coaxial at Z=110mm)
+    # 7. Shoulder pivot alignment (coaxial at Z=110mm, printed clevis vs printed upper_arm)
     shoulder_clevis_gap = 2.0 * c["TOL_XY"]
     add_iface(
         "shoulder_pivot_alignment",
@@ -213,6 +251,8 @@ def validate_mechanical_assembly(
         bearing_seat > c["BEARING_OD"],
         True,
         ["Verify coaxial elbow shaft alignment across upper arm, elbow housing, and forearm"],
+        axis_plane="XY",
+        component_b_metal_tol_mm=0.01,
     )
 
     # 9. Forearm wrist mounting pattern
@@ -227,6 +267,8 @@ def validate_mechanical_assembly(
         c["M3_CLEARANCE_D"] > 3.0,
         True,
         ["Verify wrist M3 fastener stackup and gripper body seating"],
+        axis_plane="XY",
+        component_b_metal_tol_mm=0.05,
     )
 
     # 10. Gripper pivot alignment (M4 + coupled mimic)
@@ -241,6 +283,8 @@ def validate_mechanical_assembly(
         c["M3_CLEARANCE_D"] > 3.0,
         True,
         ["Verify physical gear/linkage mimic coupling between left and right fingers"],
+        axis_plane="XY",
+        component_b_metal_tol_mm=0.05,
     )
 
     # 11. Finger-to-gripper clearance
@@ -273,7 +317,7 @@ def validate_mechanical_assembly(
         ["Measure actual camera module PCB hole spacing and lens clearance"],
     )
 
-    # 13. Camera mast tenon-to-socket fit
+    # 13. Camera mast tenon-to-socket fit (0.50mm designed clearance vs 2*0.15mm = 0.30mm stackup -> +0.20mm min!)
     tenon_clear = 2.0 * c["TOL_XY"]
     socket_inner = c["CAM_MAST_TENON_W"] + tenon_clear
     socket_wall = (c["CAM_MAST_POST_W"] - socket_inner) / 2.0
@@ -302,9 +346,11 @@ def validate_mechanical_assembly(
         c["M3_CLEARANCE_D"] > 3.0,
         True,
         ["Verify verticality and mast deflection under camera weight"],
+        axis_plane="XY",
+        component_b_metal_tol_mm=0.05,
     )
 
-    # 15. Electronics enclosure & lid mating (RPi 5 + ESP32)
+    # 15. Electronics enclosure & lid mating (printed lid vs printed case -> 0.25 - 0.30 = -0.05mm worst-case -> UNVERIFIED!)
     add_iface(
         "electronics_enclosure_lid_mating",
         ["raspberry_pi_case", "raspberry_pi_lid", "esp32_case", "esp32_lid"],
@@ -330,9 +376,10 @@ def validate_mechanical_assembly(
         c["M3_CLEARANCE_D"] > 3.0,
         True,
         ["Verify physical RPi 5 (4GB) and ESP32 DevKit USB-serial cable clearance on tray"],
+        axis_plane="XY",
+        component_b_metal_tol_mm=0.05,
     )
 
-    # Cable routing & electronics interference checks (honestly marking cable bend radius UNVERIFIED)
     cable_routing = {
         "upper_arm_ports_mm": {"port_diameter_mm": 8.0, "min_remaining_flange_mm": round((c["UPPER_ARM_W"] - 8.0) / 2.0, 3), "status": "PASS"},
         "forearm_ports_mm": {"port_diameter_mm": 8.0, "min_remaining_flange_mm": round((c["FOREARM_W"] - 8.0) / 2.0, 3), "status": "PASS"},
@@ -351,9 +398,19 @@ def validate_mechanical_assembly(
     fail_count = sum(1 for i in interfaces if i["status"] == "FAIL")
     unverified_count = sum(1 for i in interfaces if i["status"] == "UNVERIFIED")
     pass_count = sum(1 for i in interfaces if i["status"] == "PASS")
+    worst_case_interference_ids = [
+        i["id"] for i in interfaces if i["tolerance_stackup"]["possible_interference_at_worst_case"]
+    ]
+
+    if fail_count > 0:
+        overall_status = "FAIL"
+    elif worst_case_interference_ids or unverified_count > 0:
+        overall_status = "UNVERIFIED"
+    else:
+        overall_status = "PASS"
 
     report = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "fabrication_ready": False,
         "cad_fuse_epsilon_note": tol_cfg["cad_fuse_epsilon_role"],
         "summary": {
@@ -361,7 +418,8 @@ def validate_mechanical_assembly(
             "pass_count": pass_count,
             "unverified_count": unverified_count,
             "fail_count": fail_count,
-            "overall_cad_fit_status": "PASS" if fail_count == 0 else "FAIL",
+            "worst_case_interference_interfaces": worst_case_interference_ids,
+            "overall_cad_fit_status": overall_status,
         },
         "tolerance_assumptions": tol_cfg["manufacturing_tolerance_assumption_mm"],
         "interfaces": interfaces,

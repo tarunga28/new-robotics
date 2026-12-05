@@ -158,7 +158,7 @@ jobs:
         run: |
           python3 scripts/validate_mechanical_assembly.py --output artifacts/cad_verification/mechanical_validation_report.json
           python3 scripts/validate_collision_clearance.py --stl-dir artifacts/cad_verification --output artifacts/cad_verification/collision_clearance_report.json
-      - name: Render & verify 5 mechanical interface & exploded PNG previews (headless, --hardwarnings)
+      - name: Render & verify 7 paired mechanical interface & exploded PNG previews (headless, --hardwarnings)
         if: always()
         run: |
           mkdir -p artifacts/cad_verification/previews
@@ -169,25 +169,45 @@ jobs:
           from pathlib import Path
           src = Path("robot/cad/assembly/vision_x_assembly.scad").read_text(encoding="utf-8")
           base_no_vp = re.sub(r"^\$vp[trd]\s*=[^;]+;\s*$", "", src, flags=re.MULTILINE)
-          exploded_scad = Path("robot/cad/assembly/_ci_exploded_preview.scad")
-          exploded_scad.write_text(
-              base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;"),
-              encoding="utf-8",
-          )
+          tmp_scad = Path("robot/cad/assembly/_ci_paired_preview.scad")
           views = {
-              "exploded_assembly": (exploded_scad, ["--camera=35,0,195,62,0,38,1400"]),
-              "interface_base_shoulder": (Path("robot/cad/arm/shoulder_housing.scad"), ["--autocenter", "--viewall"]),
-              "interface_elbow_forearm": (Path("robot/cad/arm/elbow_housing.scad"), ["--autocenter", "--viewall"]),
-              "interface_gripper": (Path("robot/cad/gripper/gripper_body.scad"), ["--autocenter", "--viewall"]),
-              "interface_camera_mast": (Path("robot/cad/electronics/camera_mast.scad"), ["--autocenter", "--viewall"]),
+              "exploded_assembly": (
+                  base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;"),
+                  ["--camera=35,0,195,62,0,38,1400"],
+              ),
+              "interface_base_shoulder": (
+                  "include <../config/print_dimensions.scad>\nuse <../base/base_mount.scad>\nuse <../base/base_housing.scad>\nuse <../arm/shoulder_housing.scad>\nbase_mount();\nbase_housing();\ntranslate([0, 0, BASE_HEIGHT]) shoulder_housing();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_elbow_forearm": (
+                  "include <../config/print_dimensions.scad>\nuse <../arm/upper_arm.scad>\nuse <../arm/elbow_housing.scad>\nuse <../arm/forearm.scad>\nupper_arm();\ntranslate([0, 0, UPPER_ARM_LEN]) { elbow_housing(); rotate([0, 35, 0]) forearm(); }\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_forearm_gripper": (
+                  "include <../config/print_dimensions.scad>\nuse <../arm/forearm.scad>\nuse <../gripper/gripper_body.scad>\nforearm();\ntranslate([0, 0, FOREARM_LEN]) gripper_body();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_gripper": (
+                  "include <../config/print_dimensions.scad>\nuse <../gripper/gripper_body.scad>\nuse <../gripper/gripper_left_finger.scad>\nuse <../gripper/gripper_right_finger.scad>\ngripper_body();\ntranslate([0, GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z - 6]) rotate([15, 0, 0]) gripper_left_finger();\ntranslate([0, -GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z - 6]) rotate([-15, 0, 0]) gripper_right_finger();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_camera_mast": (
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/camera_mast.scad>\nuse <../electronics/camera_mount.scad>\ncamera_mast();\ntranslate([-145, 0, CAM_MAST_HEIGHT]) camera_mount();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_electronics_tray": (
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/electronics_tray.scad>\nuse <../electronics/raspberry_pi_case.scad>\nuse <../electronics/esp32_case.scad>\nelectronics_tray();\ntranslate([110, -65, WALL_STRUCTURAL]) raspberry_pi_case();\ntranslate([118, 11, WALL_STRUCTURAL]) esp32_case();\n",
+                  ["--autocenter", "--viewall"],
+              ),
           }
           try:
-              for name, (scad_path, cam_flags) in views.items():
+              for name, (scad_txt, cam_flags) in views.items():
+                  tmp_scad.write_text(scad_txt, encoding="utf-8")
                   png = Path(f"artifacts/cad_verification/previews/preview_{name}.png")
                   cmd = [
                       "xvfb-run", "-a", "openscad", "--hardwarnings",
                       "--imgsize=800,600", *cam_flags,
-                      "-o", str(png), str(scad_path),
+                      "-o", str(png), str(tmp_scad),
                   ]
                   proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
                   assert proc.returncode == 0, f"{name} failed: {proc.stderr}"
@@ -200,7 +220,7 @@ jobs:
                   assert float(fg.mean()) > 0.002, f"{name} preview blank (fg={float(fg.mean()):.5f})"
                   print(f"preview_{name}.png verified: {w}x{h}, {png.stat().st_size} bytes")
           finally:
-              exploded_scad.unlink(missing_ok=True)
+              tmp_scad.unlink(missing_ok=True)
           PY
       - name: Verify required CI artifact files exist
         if: always()

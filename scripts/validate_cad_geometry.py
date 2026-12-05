@@ -5,8 +5,8 @@ Separates:
   1. Mathematical parameter checks (parsed directly from robot/cad/config/print_dimensions.scad).
   2. Real OpenSCAD CLI rendering + Trimesh physical mesh & ray-intersection verification.
 
-Every check is explicitly labeled PASS, FAIL, or NOT RUN. Never reports mesh verification
-as PASS unless OpenSCAD actually exported the meshes and Trimesh actually inspected them.
+Every check is explicitly labeled PASS, FAIL, or NOT RUN.
+When --render-meshes is requested, ANY non-PASS status (FAIL or NOT RUN) returns exit code 1.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import platform
 import re
 import shutil
 import subprocess
@@ -47,11 +48,25 @@ def get_openscad_version(openscad_bin: str | None) -> str | None:
     return out.splitlines()[0] if out else "unknown"
 
 
+def check_clear_ray_paths(mesh: Any, origins: Any, directions: Any) -> list[int]:
+    """Fire rays through a Trimesh object and return indices of any blocked rays.
+
+    Properly unpacks the 3-tuple (locations, index_ray, index_tri) returned by
+    trimesh.ray.intersects_location().
+    """
+    _locations, index_ray, _index_tri = mesh.ray.intersects_location(
+        ray_origins=origins,
+        ray_directions=directions,
+    )
+    return sorted(set(int(i) for i in index_ray))
+
+
 def _run_openscad_mesh_verification(
     openscad_bin: str,
     output_dir: Path,
     c: dict[str, float],
     tray_hole_points: list[tuple[float, float]],
+    mast_base_points: list[tuple[float, float]],
 ) -> dict[str, Any]:
     """Export real STL meshes via OpenSCAD CLI and inspect them with Trimesh."""
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -64,12 +79,15 @@ def _run_openscad_mesh_verification(
         "base_mount": REPO_ROOT / "robot/cad/base/base_mount.scad",
     }
 
-    # Wrapper SCADs for standalone lid & split-mast exports
+    # Wrapper SCADs use absolute paths so OpenSCAD resolves them from output_dir cleanly
+    rpi_scad = (REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad").resolve().as_posix()
+    esp_scad = (REPO_ROOT / "robot/cad/electronics/esp32_case.scad").resolve().as_posix()
+    mast_scad = (REPO_ROOT / "robot/cad/electronics/camera_mast.scad").resolve().as_posix()
     wrappers = {
-        "raspberry_pi_lid": 'use <robot/cad/electronics/raspberry_pi_case.scad>\nraspberry_pi_lid();\n',
-        "esp32_lid": 'use <robot/cad/electronics/esp32_case.scad>\nesp32_lid();\n',
-        "camera_mast_lower": 'use <robot/cad/electronics/camera_mast.scad>\ncamera_mast_lower();\n',
-        "camera_mast_upper": 'use <robot/cad/electronics/camera_mast.scad>\ncamera_mast_upper();\n',
+        "raspberry_pi_lid": f"use <{rpi_scad}>\nraspberry_pi_lid();\n",
+        "esp32_lid": f"use <{esp_scad}>\nesp32_lid();\n",
+        "camera_mast_lower": f"use <{mast_scad}>\ncamera_mast_lower();\n",
+        "camera_mast_upper": f"use <{mast_scad}>\ncamera_mast_upper();\n",
     }
     for name, src_code in wrappers.items():
         wrapper_path = output_dir / f"_wrap_{name}.scad"
@@ -83,9 +101,14 @@ def _run_openscad_mesh_verification(
     try:
         import numpy as np
         import trimesh
+        trimesh_version: str | None = getattr(trimesh, "__version__", "unknown")
         trimesh_available = True
     except ImportError:
+        trimesh_version = None
         trimesh_available = False
+
+    # camera_mast is an assembled 2-body preview (lower + upper)
+    intentional_multi_body = {"camera_mast"}
 
     for name, scad_path in targets.items():
         stl_path = output_dir / f"{name}.stl"
@@ -109,41 +132,59 @@ def _run_openscad_mesh_verification(
         extents = [round(float(x), 3) for x in mesh.extents]
         finite = bool(np.all(np.isfinite(mesh.vertices)))
         volume = round(float(mesh.volume), 3)
+        watertight = bool(mesh.is_watertight)
+        bodies = len(mesh.split(only_watertight=False))
+        expected_single = name not in intentional_multi_body
+        body_count_ok = (bodies == 1) if expected_single else (bodies >= 1)
         fits_bv = (
             extents[0] <= c["PRINTER_BUILD_X"]
             and extents[1] <= c["PRINTER_BUILD_Y"]
             and extents[2] <= c["PRINTER_BUILD_Z"]
-        ) if name != "camera_mast" else True  # assembled 320mm mast is printed in 2 split sections
-        mesh_ok = finite and volume > 0.0 and fits_bv
+        ) if name != "camera_mast" else True
+
+        mesh_ok = finite and volume > 0.0 and watertight and body_count_ok and fits_bv
         mesh_results[name] = {
             "status": "PASS" if mesh_ok else "FAIL",
             "vertices": int(len(mesh.vertices)),
             "faces": int(len(mesh.faces)),
-            "is_watertight": bool(mesh.is_watertight),
+            "is_watertight": watertight,
+            "connected_components": bodies,
+            "intentional_multi_body": not expected_single,
             "volume_mm3": volume,
             "extents_mm": extents,
             "fits_printer_build_volume": fits_bv,
         }
 
-        # Independent ray-intersection check for electronics_tray mounting holes
         if name == "electronics_tray":
             origins = np.array([[x, y, -50.0] for x, y in tray_hole_points], dtype=float)
             directions = np.tile(np.array([[0.0, 0.0, 1.0]]), (len(tray_hole_points), 1))
-            _, index_ray = mesh.ray.intersects_location(ray_origins=origins, ray_directions=directions)
-            blocked = sorted(set(int(i) for i in index_ray))
+            blocked = check_clear_ray_paths(mesh, origins, directions)
             ray_results["electronics_tray_10_holes_clear"] = {
                 "status": "PASS" if len(blocked) == 0 else "FAIL",
+                "method": "trimesh.ray.intersects_location",
                 "checked_hole_count": len(tray_hole_points),
+                "blocked_hole_indices": blocked,
+            }
+        elif name == "camera_mast_lower":
+            origins = np.array([[x, y, -50.0] for x, y in mast_base_points], dtype=float)
+            directions = np.tile(np.array([[0.0, 0.0, 1.0]]), (len(mast_base_points), 1))
+            blocked = check_clear_ray_paths(mesh, origins, directions)
+            ray_results["camera_mast_lower_2_base_holes_clear"] = {
+                "status": "PASS" if len(blocked) == 0 else "FAIL",
+                "method": "trimesh.ray.intersects_location",
+                "checked_hole_count": len(mast_base_points),
                 "blocked_hole_indices": blocked,
             }
 
     all_renders_ok = all(r["status"] == "PASS" for r in render_results.values())
     all_meshes_ok = trimesh_available and all(m["status"] == "PASS" for m in mesh_results.values())
-    all_rays_ok = trimesh_available and all(r["status"] == "PASS" for r in ray_results.values())
+    all_rays_ok = trimesh_available and bool(ray_results) and all(r["status"] == "PASS" for r in ray_results.values())
 
     return {
         "status": "PASS" if (all_renders_ok and all_meshes_ok and all_rays_ok) else ("NOT RUN" if not trimesh_available else "FAIL"),
         "trimesh_available": trimesh_available,
+        "trimesh_version": trimesh_version,
+        "exported_stl_count": sum(1 for r in render_results.values() if r["status"] == "PASS"),
         "renders": render_results,
         "meshes": mesh_results,
         "ray_checks": ray_results,
@@ -162,7 +203,6 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
     wall_enc = c["WALL_ENCLOSURE"]
     m3_ins = c["M3_INSERT_D"]
 
-    # 1. Base flange 4x M4 holes
     base_holes = [
         (round(bolt_r * math.cos(math.radians(a)), 4), round(bolt_r * math.sin(math.radians(a)), 4))
         for a in (45, 135, 225, 315)
@@ -173,7 +213,6 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
     tray_aligned = all(any(math.hypot(tx - bx, ty - by) < 1e-3 for bx, by in base_holes) for tx, ty in tray_base_holes)
     mast_aligned = all(any(math.hypot(mx - bx, my - by) < 1e-3 for bx, by in base_holes) for mx, my in mast_base_holes)
 
-    # 2. Raspberry Pi 5 & ESP32 4x mounting-ear global coordinates + BOTH X and Y tray boundaries
     deck_x0 = flange_r + c["TRAY_BRIDGE_LEN"]
     deck_x1 = deck_x0 + c["TRAY_LENGTH_X"]
     rpi_outer_l = c["RPI5_PCB_L"] + 2.0 * (wall_enc + tol_xy)
@@ -200,12 +239,10 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
     esp_min_y_ear = c["ESP32_TRAY_Y"] - 6.0
     ear_separation_y = round(esp_min_y_ear - rpi_max_y_ear, 4)
 
-    # 3. Lid insert-hole wall thickness
     lid_outer_wall = round(c["LID_SCREW_INSET"] - m3_ins / 2.0, 4)
     lid_boss_wall = round((c["LID_BOSS_D"] - m3_ins) / 2.0, 4)
     lid_wall_ok = lid_outer_wall >= min_wall and lid_boss_wall >= min_wall
 
-    # 4. Camera mast male/female joint
     seg_h = c["CAM_MAST_SEGMENT_H"]
     overlap = c["CAM_MAST_OVERLAP"]
     tenon_w = c["CAM_MAST_TENON_W"]
@@ -232,7 +269,6 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
     if socket_wall < min_wall or not fits_build_volume:
         errors.append("Camera mast joint wall or build volume check failed")
 
-    # 5. Real OpenSCAD CLI & Trimesh physical mesh verification (never PASS unless actually executed!)
     openscad_bin = shutil.which("openscad")
     openscad_version = get_openscad_version(openscad_bin)
     if render_meshes and openscad_bin:
@@ -241,6 +277,7 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
             output_dir=output_dir or (REPO_ROOT / "tmp" / "cad_verification"),
             c=c,
             tray_hole_points=tray_base_holes + rpi_ears_global + esp_ears_global,
+            mast_base_points=mast_base_holes,
         )
     else:
         reason = "openscad CLI not installed" if not openscad_bin else "mesh rendering not requested (--render-meshes)"
@@ -248,6 +285,8 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
             "status": "NOT RUN",
             "reason": reason,
             "trimesh_available": False,
+            "trimesh_version": None,
+            "exported_stl_count": 0,
             "renders": {},
             "meshes": {},
             "ray_checks": {},
@@ -257,11 +296,13 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
     mesh_status = mesh_verification["status"]
 
     return {
+        "python_version": platform.python_version(),
+        "openscad_version": openscad_version,
+        "trimesh_version": mesh_verification.get("trimesh_version"),
         "mathematical_checks_status": math_status,
         "mesh_verification_status": mesh_status,
         "mathematical_interface_checks_passed": math_status == "PASS",
         "openscad_cli_geometry_verified": mesh_status == "PASS",
-        "openscad_version": openscad_version,
         "errors": errors,
         "base_flange_m4_holes_global_mm": {
             "45_deg": base_holes[0],
@@ -315,7 +356,7 @@ def main() -> int:
     print(json.dumps(report, indent=2))
     if report["mathematical_checks_status"] != "PASS":
         return 1
-    if args.render_meshes and report["mesh_verification_status"] == "FAIL":
+    if args.render_meshes and report["mesh_verification_status"] != "PASS":
         return 1
     return 0
 

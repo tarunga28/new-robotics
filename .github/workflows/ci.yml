@@ -71,13 +71,23 @@ jobs:
         run: |
           openscad --version
           python3 scripts/validate_cad_geometry.py --render-meshes --output-dir artifacts/cad_verification
-      - name: Render full assembly PNG preview (headless, --hardwarnings, preserves $vp* camera)
+      - name: Render full assembly PNG preview (headless, --hardwarnings, temp SCAD without $vp*)
         if: always()
         run: |
           mkdir -p artifacts/cad_verification
-          xvfb-run -a openscad --hardwarnings --imgsize=1600,1200 \
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src = Path("robot/cad/assembly/vision_x_assembly.scad").read_text(encoding="utf-8")
+          # Strip only $vpt/$vpr/$vpd assignments (including multiline $vpr ternary) so --hardwarnings
+          # does not trigger "Viewall and autocenter disabled in favor of $vp*" in OpenSCAD 2021.01.
+          cleaned = re.sub(r"^\$vp[trd]\s*=[^;]+;\s*$", "", src, flags=re.MULTILINE)
+          Path("robot/cad/assembly/_ci_preview_assembly.scad").write_text(cleaned, encoding="utf-8")
+          PY
+          xvfb-run -a openscad --hardwarnings --camera=60,0,170,65,0,35,920 --imgsize=1600,1200 \
             -o artifacts/cad_verification/preview_assembly.png \
-            robot/cad/assembly/vision_x_assembly.scad
+            robot/cad/assembly/_ci_preview_assembly.scad
+          rm -f robot/cad/assembly/_ci_preview_assembly.scad
           python3 - <<'PY'
           import struct
           from pathlib import Path

@@ -9,6 +9,9 @@ module forearm() {
         // Hollow internal channel (cable routing & optional metal reinforcement)
         translate([-(FOREARM_W - 2 * WALL_STRUCTURAL) / 2, -(FOREARM_D - 2 * WALL_STRUCTURAL) / 2, JOINT_CLEVIS_MARGIN + 2])
             cube([FOREARM_W - 2 * WALL_STRUCTURAL, FOREARM_D - 2 * WALL_STRUCTURAL, FOREARM_LEN - JOINT_CLEVIS_MARGIN - 16]);
+        // Side cable-routing access slot connecting internal channel to exterior (1 connected shell)
+        translate([-FOREARM_W / 2 - 1, -5, JOINT_CLEVIS_MARGIN + 8])
+            cube([WALL_STRUCTURAL + 2, 10, FOREARM_LEN - JOINT_CLEVIS_MARGIN - 26]);
         // Coaxial elbow pivot bore (Y axis at local z = 0)
         translate([0, FOREARM_D / 2 + 1, 0])
             rotate([90, 0, 0])

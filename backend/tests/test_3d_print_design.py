@@ -164,10 +164,14 @@ def test_split_camera_mast_fits_printer_build_volume() -> None:
 def test_mechanical_interface_geometry_validation() -> None:
     import validate_cad_geometry as geom_val
 
-    res = geom_val.validate_geometry()
-    assert res["mathematical_interface_checks_passed"] is True
+    res = geom_val.validate_geometry(render_meshes=False)
+    assert res["mathematical_checks_status"] == "PASS"
+    assert res["mesh_verification_status"] == "NOT RUN"
+    assert res["openscad_cli_geometry_verified"] is False
     assert res["tray_holes_aligned_with_base"] is True
     assert res["mast_holes_aligned_with_base"] is True
+    assert res["enclosure_mounting_ears_global_mm"]["all_ears_inside_tray_x"] is True
+    assert res["enclosure_mounting_ears_global_mm"]["all_ears_inside_tray_y"] is True
     assert res["enclosure_mounting_ears_global_mm"]["all_ears_inside_tray"] is True
     assert res["enclosure_mounting_ears_global_mm"]["ear_to_ear_y_separation_mm"] > 0.0
     assert len(res["enclosure_mounting_ears_global_mm"]["raspberry_pi_5"]) == 4

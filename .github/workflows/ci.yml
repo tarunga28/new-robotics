@@ -169,38 +169,25 @@ jobs:
           from pathlib import Path
           src_lines = Path("robot/cad/assembly/vision_x_assembly.scad").read_text(encoding="utf-8").splitlines()
           base_no_vp = "\n".join(ln for ln in src_lines if not ln.lstrip().startswith(("$vpt", "$vpr", "$vpd"))) + "\n"
-          tmp_scad = Path("robot/cad/assembly/_ci_interface_preview.scad")
-          tmp_scad.write_text(base_no_vp, encoding="utf-8")
+          exploded_scad = Path("robot/cad/assembly/_ci_exploded_preview.scad")
+          exploded_scad.write_text(
+              base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;"),
+              encoding="utf-8",
+          )
           views = {
-              "exploded_assembly": (
-                  base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;"),
-                  ["--camera=35,0,195,62,0,38,1400"],
-              ),
-              "interface_base_shoulder": (
-                  "include <../config/print_dimensions.scad>\nuse <../base/base_housing.scad>\nuse <../arm/shoulder_housing.scad>\nbase_housing();\ntranslate([0, 0, BASE_HEIGHT]) shoulder_housing();\n",
-                  ["--autocenter", "--viewall"],
-              ),
-              "interface_elbow_forearm": (
-                  "include <../config/print_dimensions.scad>\nuse <../arm/elbow_housing.scad>\nuse <../arm/forearm.scad>\nelbow_housing();\nforearm();\n",
-                  ["--autocenter", "--viewall"],
-              ),
-              "interface_gripper": (
-                  "include <../config/print_dimensions.scad>\nuse <../gripper/gripper_body.scad>\nuse <../gripper/gripper_left_finger.scad>\nuse <../gripper/gripper_right_finger.scad>\ngripper_body();\ntranslate([0, GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z - 6]) gripper_left_finger();\ntranslate([0, -GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z - 6]) gripper_right_finger();\n",
-                  ["--autocenter", "--viewall"],
-              ),
-              "interface_camera_mast": (
-                  "include <../config/print_dimensions.scad>\nuse <../electronics/camera_mast.scad>\nuse <../electronics/camera_mount.scad>\ncamera_mast();\n",
-                  ["--autocenter", "--viewall"],
-              ),
+              "exploded_assembly": (exploded_scad, ["--camera=35,0,195,62,0,38,1400"]),
+              "interface_base_shoulder": (Path("robot/cad/arm/shoulder_housing.scad"), ["--autocenter", "--viewall"]),
+              "interface_elbow_forearm": (Path("robot/cad/arm/elbow_housing.scad"), ["--autocenter", "--viewall"]),
+              "interface_gripper": (Path("robot/cad/gripper/gripper_body.scad"), ["--autocenter", "--viewall"]),
+              "interface_camera_mast": (Path("robot/cad/electronics/camera_mast.scad"), ["--autocenter", "--viewall"]),
           }
           try:
-              for name, (scad_txt, cam_flags) in views.items():
-                  tmp_scad.write_text(scad_txt, encoding="utf-8")
+              for name, (scad_path, cam_flags) in views.items():
                   png = Path(f"artifacts/cad_verification/previews/preview_{name}.png")
                   cmd = [
                       "xvfb-run", "-a", "openscad", "--hardwarnings",
                       "--imgsize=800,600", *cam_flags,
-                      "-o", str(png), str(tmp_scad),
+                      "-o", str(png), str(scad_path),
                   ]
                   proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
                   assert proc.returncode == 0, f"{name} failed: {proc.stderr}"
@@ -213,7 +200,7 @@ jobs:
                   assert float(fg.mean()) > 0.002, f"{name} preview blank (fg={float(fg.mean()):.5f})"
                   print(f"preview_{name}.png verified: {w}x{h}, {png.stat().st_size} bytes")
           finally:
-              tmp_scad.unlink(missing_ok=True)
+              exploded_scad.unlink(missing_ok=True)
           PY
       - name: Verify required CI artifact files exist
         if: always()

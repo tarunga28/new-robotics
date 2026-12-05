@@ -71,13 +71,28 @@ jobs:
         run: |
           openscad --version
           python3 scripts/validate_cad_geometry.py --render-meshes --output-dir artifacts/cad_verification
-      - name: Render full assembly PNG preview (headless)
+      - name: Render full assembly PNG preview (headless, --hardwarnings, preserves $vp* camera)
         if: always()
         run: |
           mkdir -p artifacts/cad_verification
-          xvfb-run -a openscad --hardwarnings --autocenter --viewall --imgsize=1600,1200 \
+          xvfb-run -a openscad --hardwarnings --imgsize=1600,1200 \
             -o artifacts/cad_verification/preview_assembly.png \
             robot/cad/assembly/vision_x_assembly.scad
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+          png = Path("artifacts/cad_verification/preview_assembly.png")
+          assert png.is_file() and png.stat().st_size > 0, "preview_assembly.png missing or empty"
+          data = png.read_bytes()
+          assert data[:8] == b"\x89PNG\r\n\x1a\n", "Invalid PNG header"
+          w, h = struct.unpack(">II", data[16:24])
+          assert (w, h) == (1600, 1200), f"Expected 1600x1200 PNG, got {w}x{h}"
+          print(f"preview_assembly.png verified: {w}x{h}, {png.stat().st_size} bytes")
+          PY
+      - name: Verify required CI artifact files exist
+        if: always()
+        run: |
+          ls -la artifacts/cad_verification/
       - name: Upload CAD verification STLs, PNGs & JSON report
         if: always()
         uses: actions/upload-artifact@v4

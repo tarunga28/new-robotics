@@ -68,10 +68,10 @@ module esp32_case(show_lid = false, lid_lift_z = 0) {
                     cylinder(d = M3_INSERT_D, h = 7.0);
             }
     }
-    // 4x Internal PCB standoffs
+    // 4x Internal PCB standoffs fused into floor by CAD_FUSE_EPSILON (0.2mm) -> 1 connected body
     for (dx = [3, ESP32_PCB_L - 3], dy = [3, ESP32_PCB_W - 3]) {
-        translate([WALL_ENCLOSURE + TOL_XY + dx, WALL_ENCLOSURE + TOL_XY + dy, WALL_ENCLOSURE])
-            cylinder(d = 4.5, h = ESP32_STANDOFF_H);
+        translate([WALL_ENCLOSURE + TOL_XY + dx, WALL_ENCLOSURE + TOL_XY + dy, WALL_ENCLOSURE - CAD_FUSE_EPSILON])
+            cylinder(d = 4.5, h = ESP32_STANDOFF_H + CAD_FUSE_EPSILON);
     }
     if (show_lid) {
         translate([0, 0, outer_h + lid_lift_z])

@@ -10,6 +10,7 @@ TOL_BEARING_SEAT  = 0.15;
 TOL_SHAFT_SLIDE   = 0.20;
 TOL_FASTENER      = 0.30;
 MIN_WALL          = 2.4;
+CAD_FUSE_EPSILON  = 0.2;    // Positive Boolean overlap to fuse internal standoffs/bosses into walls
 
 // --- Canonical Robot Link Dimensions (mm, matching vision_x.urdf) ---
 BASE_RADIUS        = 65.0;

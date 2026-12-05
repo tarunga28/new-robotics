@@ -254,6 +254,36 @@ def test_crash_resistant_mesh_inspection_and_all_ten_targets(tmp_path: Path) -> 
     assert set(report["mesh_verification"]["meshes"].keys()) == set(geom_val.EXPECTED_STL_TARGETS)
 
 
+def test_raspberry_pi_case_standoffs_fused_single_component(tmp_path: Path) -> None:
+    import shutil
+    import validate_cad_geometry as geom_val
+
+    c = geom_val.parse_scad_constants()
+    assert c["CAD_FUSE_EPSILON"] == 0.2
+    rpi_txt = (REPO_ROOT / "robot" / "cad" / "electronics" / "raspberry_pi_case.scad").read_text(encoding="utf-8")
+    assert "WALL_ENCLOSURE - CAD_FUSE_EPSILON" in rpi_txt
+    assert "RPI5_STANDOFF_H + CAD_FUSE_EPSILON" in rpi_txt
+
+    openscad_bin = shutil.which("openscad")
+    if openscad_bin is not None:
+        import numpy as np
+        import trimesh
+
+        stl_path = tmp_path / "raspberry_pi_case.stl"
+        proc = subprocess.run(
+            [openscad_bin, "--hardwarnings", "-o", str(stl_path), str(REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad")],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+        mesh = trimesh.load(str(stl_path), force="mesh")
+        assert mesh.is_watertight
+        assert mesh.volume > 0.0
+        parts = mesh.split(only_watertight=False, engine="scipy")
+        assert len(parts) == 1, f"Expected 1 fused component, got {len(parts)}"
+
+
 def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:
     from app.kinematics.forward_kinematics import ForwardKinematicsEngine
     from app.robot import load_urdf

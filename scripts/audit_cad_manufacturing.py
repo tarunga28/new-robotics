@@ -43,8 +43,9 @@ def audit_scad_file(path: Path, defined_constants: set[str]) -> dict[str, Any]:
 
     # Strip single-line comments and check that every ALL_CAPS constant is defined
     code_only = re.sub(r"//.*", "", text)
+    local_constants = set(re.findall(r"^\s*([A-Z][A-Z0-9_]+)\s*=", code_only, flags=re.MULTILINE))
     used_constants = set(re.findall(r"\b([A-Z][A-Z0-9_]{2,})\b", code_only))
-    undefined_constants = sorted(used_constants - defined_constants)
+    undefined_constants = sorted(used_constants - (defined_constants | local_constants))
     if undefined_constants:
         issues.append(f"Undefined OpenSCAD constants: {undefined_constants}")
 

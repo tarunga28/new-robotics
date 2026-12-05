@@ -20,10 +20,10 @@ def test_3d_print_config_and_full_validation_passes() -> None:
     report = validator.validate_all()
     assert report["valid"] is True
     assert report["errors"] == []
-    assert report["printable_component_count"] == 16
+    assert report["printable_component_count"] == 18
     assert report["fabrication_ready"] is False
     assert report["bom_counts"] == {
-        "3D_PRINT": 16,
+        "3D_PRINT": 18,
         "PURCHASE": 8,
         "METAL_HARDWARE": 4,
         "OPTIONAL": 2,
@@ -111,6 +111,26 @@ def test_all_scad_constants_defined_in_print_dimensions() -> None:
         res = auditor.audit_scad_file(scad_path, defined)
         assert res["static_ok"] is True, f"SCAD audit failed for {scad_path}: {res['issues']}"
         assert res["undefined_constants"] == []
+
+
+def test_coaxial_shoulder_and_elbow_joint_alignment_in_cad() -> None:
+    shoulder_txt = (REPO_ROOT / "robot" / "cad" / "arm" / "shoulder_housing.scad").read_text(encoding="utf-8")
+    upper_txt = (REPO_ROOT / "robot" / "cad" / "arm" / "upper_arm.scad").read_text(encoding="utf-8")
+    elbow_txt = (REPO_ROOT / "robot" / "cad" / "arm" / "elbow_housing.scad").read_text(encoding="utf-8")
+    forearm_txt = (REPO_ROOT / "robot" / "cad" / "arm" / "forearm.scad").read_text(encoding="utf-8")
+    assembly_txt = (REPO_ROOT / "robot" / "cad" / "assembly" / "vision_x_assembly.scad").read_text(encoding="utf-8")
+
+    # Shoulder coaxial at local Z = TURRET_HEIGHT (shoulder_housing) and local Z = 0 (upper_arm)
+    assert "translate([0, TURRET_RADIUS + 1, TURRET_HEIGHT])" in shoulder_txt
+    assert "translate([0, UPPER_ARM_D / 2 + 1, 0])" in upper_txt
+    # Elbow coaxial at local Z = UPPER_ARM_LEN (upper_arm) and local Z = 0 (elbow_housing & forearm)
+    assert "translate([0, UPPER_ARM_D / 2 + 1, UPPER_ARM_LEN])" in upper_txt
+    assert "translate([0, outer_y / 2 + 1, 0])" in elbow_txt
+    assert "translate([0, FOREARM_D / 2 + 1, 0])" in forearm_txt
+    # Assembly integrates electronics_tray and camera_mast + visibility toggles
+    assert "electronics_tray()" in assembly_txt
+    assert "camera_mast()" in assembly_txt
+    assert "SHOW_BASE" in assembly_txt and "EXPLODED_VIEW" in assembly_txt
 
 
 def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:

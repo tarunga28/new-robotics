@@ -132,7 +132,9 @@ module vision_x_assembly() {
                 color([0.22, 0.74, 0.97]) shoulder_housing();
             }
             if (SHOW_ACCESSORIES) {
-                translate([0, 0, TURRET_HEIGHT - 12])
+                // Protective collar at base-to-shoulder rotary seam (Z = BASE_HEIGHT..BASE_HEIGHT+12mm),
+                // clear of the coaxial shoulder clevis, upper_arm, and spacer at Z = BASE_HEIGHT + TURRET_HEIGHT.
+                translate([0, 0, 0])
                     color([0.18, 0.22, 0.28]) protective_cover();
             }
 

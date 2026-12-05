@@ -94,10 +94,32 @@ def test_exact_openscad_assembly_world_transforms() -> None:
         t["esp32_case"][:3, 3],
         [c["BASE_FLANGE_R"] + c["TRAY_BRIDGE_LEN"] + c["ESP32_TRAY_X"], c["ESP32_TRAY_Y"], -c["BASE_FLANGE_H"] + c["TRAY_THICKNESS"]],
     )
+    # Verify camera mast lower & upper world Z transforms
+    assert abs(t["camera_mast_lower"][2, 3] - (-c["BASE_FLANGE_H"])) < 1e-6
+    assert abs(t["camera_mast_upper"][2, 3] - (-c["BASE_FLANGE_H"] + c["CAM_MAST_SEGMENT_H"])) < 1e-6
+    # Verify protective_cover sits at base-to-shoulder seam (Z = BASE_HEIGHT), clear of upper_arm/spacer
+    assert abs(t["protective_cover"][2, 3] - c["BASE_HEIGHT"]) < 1e-6
     # Verify camera mount X expression
     assert abs(t["camera_mount"][0, 3] - (-(c["BASE_FLANGE_R"] + c["CAM_MAST_BRIDGE_L"]) + c["CAM_MAST_ARM_LEN"] - 10.0)) < 1e-6
     # Verify elbow_housing shares elbow rotation with forearm
     assert np.allclose(t["elbow_housing"], t["forearm"])
+
+
+def test_bidirectional_solid_containment_detected() -> None:
+    """Small mesh completely inside large mesh must be detected in BOTH directions (A in B and B in A)."""
+    class _SolidBox(_TriMesh):
+        def contains(self, pts: np.ndarray) -> np.ndarray:
+            return np.all((pts >= self.bounds[0]) & (pts <= self.bounds[1]), axis=1)
+
+    big = _SolidBox(_make_box_trimesh(40.0, 40.0, 40.0).vertices, _make_box_trimesh(40.0, 40.0, 40.0).faces)
+    small = _SolidBox(_make_box_trimesh(4.0, 4.0, 4.0).vertices, _make_box_trimesh(4.0, 4.0, 4.0).faces)
+    T = np.eye(4, dtype=float)
+    # Forward: small (B) inside big (A)
+    h1 = coll_val.check_transformed_mesh_pair_collision("big", big, T, "small", small, T, {})
+    assert h1 is not None and h1["validation_method"] == "solid_vertex_containment_bidirectional"
+    # Reverse: small (A) inside big (B)
+    h2 = coll_val.check_transformed_mesh_pair_collision("small", small, T, "big", big, T, {})
+    assert h2 is not None and h2["validation_method"] == "solid_vertex_containment_bidirectional"
 
 
 def test_full_urdf_limits_and_negative_mimic_desync(tmp_path: Path) -> None:

@@ -192,9 +192,10 @@ def compute_component_world_transforms(
     )
 
     # Fixed workspace camera mast + camera mount (exact expressions from vision_x_assembly.scad)
-    # Note: camera_mast_upper.stl is already positioned at local Z = CAM_MAST_SEGMENT_H inside camera_mast.scad
+    # camera_mast_upper.stl is exported from camera_mast_upper() starting at local Z = 0,
+    # while camera_mast() applies translate([0, 0, CAM_MAST_SEGMENT_H]) in assembly.
     T_mast_lower = _T_trans(0.0, 0.0, z_flange)
-    T_mast_upper = _T_trans(0.0, 0.0, z_flange)
+    T_mast_upper = _T_trans(0.0, 0.0, z_flange + c["CAM_MAST_SEGMENT_H"])
     cam_x = -(c["BASE_FLANGE_R"] + c["CAM_MAST_BRIDGE_L"]) + c["CAM_MAST_ARM_LEN"] - 10.0
     # OpenSCAD rotate([0, CAM_TILT_DEG, 90]) == Rz(90 deg) @ Ry(CAM_TILT_DEG)
     T_cam_mount = (
@@ -205,7 +206,8 @@ def compute_component_world_transforms(
 
     # Moving 4-actuator arm & gripper (exact OpenSCAD hierarchy)
     T_shoulder = _T_trans(0.0, 0.0, c["BASE_HEIGHT"]) @ _T_rot_z(b)
-    T_prot_cover = T_shoulder @ _T_trans(0.0, 0.0, c["TURRET_HEIGHT"] - 12.0)
+    # Protective cover sits at base-to-shoulder rotary seam (local Z = 0 on shoulder turret)
+    T_prot_cover = T_shoulder @ _T_trans(0.0, 0.0, 0.0)
 
     T_upper_arm = T_shoulder @ _T_trans(0.0, 0.0, c["TURRET_HEIGHT"]) @ _T_rot_y(s)
     T_cable_holder = T_upper_arm @ _T_trans(c["UPPER_ARM_W"] / 2.0, -7.0, c["UPPER_ARM_LEN"] / 2.0)
@@ -354,27 +356,31 @@ def check_transformed_mesh_pair_collision(
                 "status": "FAIL",
             }
 
-    # Narrow-phase 2: Solid containment (when one solid is completely inside the other)
-    if hasattr(mesh_a, "contains"):
-        T_a_inv = np.linalg.inv(T_a)
-        vb_in_a = (vb @ T_a_inv[:3, :3].T) + T_a_inv[:3, 3]
-        la_min, la_max = mesh_a.bounds[0], mesh_a.bounds[1]
-        in_box = np.all((vb_in_a >= la_min) & (vb_in_a <= la_max), axis=1)
-        if np.any(in_box):
-            cand = vb_in_a[in_box][:64]
-            inside = mesh_a.contains(cand)
-            if np.any(inside):
-                hit_local = cand[inside][0]
-                hit_world = (hit_local @ T_a[:3, :3].T) + T_a[:3, 3]
-                return {
-                    "component_a": name_a,
-                    "component_b": name_b,
-                    "joint_configuration_deg": cfg_deg,
-                    "collision_location_mm": [round(float(x), 3) for x in hit_world],
-                    "validation_method": "solid_vertex_containment",
-                    "severity": "HIGH",
-                    "status": "FAIL",
-                }
+    # Narrow-phase 2: Bidirectional solid containment (B inside A, AND reverse A inside B)
+    for outer_name, outer_mesh, T_outer, inner_verts in (
+        (name_a, mesh_a, T_a, vb),
+        (name_b, mesh_b, T_b, va),
+    ):
+        if hasattr(outer_mesh, "contains"):
+            T_inv = np.linalg.inv(T_outer)
+            v_in_outer = (inner_verts @ T_inv[:3, :3].T) + T_inv[:3, 3]
+            lo_min, lo_max = outer_mesh.bounds[0], outer_mesh.bounds[1]
+            in_box = np.all((v_in_outer >= lo_min) & (v_in_outer <= lo_max), axis=1)
+            if np.any(in_box):
+                cand = v_in_outer[in_box][:64]
+                inside = outer_mesh.contains(cand)
+                if np.any(inside):
+                    hit_local = cand[inside][0]
+                    hit_world = (hit_local @ T_outer[:3, :3].T) + T_outer[:3, 3]
+                    return {
+                        "component_a": name_a,
+                        "component_b": name_b,
+                        "joint_configuration_deg": cfg_deg,
+                        "collision_location_mm": [round(float(x), 3) for x in hit_world],
+                        "validation_method": "solid_vertex_containment_bidirectional",
+                        "severity": "HIGH",
+                        "status": "FAIL",
+                    }
     return None
 
 
@@ -488,11 +494,19 @@ def validate_collision_clearance(
     else:
         full_range_status = "PASS"
 
+    counts_by_pair: dict[str, int] = {}
+    counts_by_config: dict[str, int] = {}
+    for col in collisions:
+        pk = f"{col['component_a']}__vs__{col['component_b']}"
+        counts_by_pair[pk] = counts_by_pair.get(pk, 0) + 1
+        ck = json.dumps(col["joint_configuration_deg"], sort_keys=True)
+        counts_by_config[ck] = counts_by_config.get(ck, 0) + 1
+
     report = {
-        "schema_version": "1.2",
+        "schema_version": "1.3",
         "fabrication_ready": False,
         "urdf_source": "robot/urdf/vision_x.urdf",
-        "validation_method": "moller_triangle_triangle_intersection_plus_containment" if loaded_meshes else "kinematic_limit_check_only_no_stl",
+        "validation_method": "moller_triangle_triangle_intersection_plus_bidirectional_containment" if loaded_meshes else "kinematic_limit_check_only_no_stl",
         "actuators": ["base_joint", "shoulder_joint", "elbow_joint", "gripper_joint"],
         "mimic_joint": {"name": "gripper_mimic_joint", "parent": "gripper_joint", "multiplier": -1.0},
         "sampling_resolution": {
@@ -510,7 +524,12 @@ def validate_collision_clearance(
             "invalid_stls": invalid_stls,
         },
         "joint_limit_violations": limit_errors,
-        "unexpected_collisions": collisions[:100],
+        "diagnostics": {
+            "counts_by_component_pair": dict(sorted(counts_by_pair.items(), key=lambda kv: -kv[1])),
+            "unique_colliding_pairs": len(counts_by_pair),
+            "unique_colliding_configurations": len(counts_by_config),
+        },
+        "unexpected_collisions": collisions[:250],
         "total_unexpected_collisions_found": len(collisions),
         "summary": {
             "evaluated_poses": evaluated_poses,

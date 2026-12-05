@@ -19,7 +19,12 @@ PRINT_CFG_PATH = REPO_ROOT / "robot" / "config" / "3d_printing.yaml"
 URDF_PATH = REPO_ROOT / "robot" / "urdf" / "vision_x.urdf"
 
 
-def audit_scad_file(path: Path) -> dict[str, Any]:
+def extract_defined_constants(print_dims_path: Path) -> set[str]:
+    text = print_dims_path.read_text(encoding="utf-8")
+    return set(re.findall(r"^\s*([A-Z][A-Z0-9_]+)\s*=", text, flags=re.MULTILINE))
+
+
+def audit_scad_file(path: Path, defined_constants: set[str]) -> dict[str, Any]:
     text = path.read_text(encoding="utf-8")
     issues: list[str] = []
 
@@ -36,12 +41,20 @@ def audit_scad_file(path: Path) -> dict[str, Any]:
         if not resolved.is_file():
             issues.append(f"Broken include/use path: {inc}")
 
+    # Strip single-line comments and check that every ALL_CAPS constant is defined
+    code_only = re.sub(r"//.*", "", text)
+    used_constants = set(re.findall(r"\b([A-Z][A-Z0-9_]{2,})\b", code_only))
+    undefined_constants = sorted(used_constants - defined_constants)
+    if undefined_constants:
+        issues.append(f"Undefined OpenSCAD constants: {undefined_constants}")
+
     modules = re.findall(r"module\s+([A-Za-z0-9_]+)\s*\(", text)
     return {
         "file": str(path.relative_to(REPO_ROOT)),
         "lines": len(text.splitlines()),
         "includes": includes,
         "modules": modules,
+        "undefined_constants": undefined_constants,
         "issues": issues,
         "static_ok": len(issues) == 0,
     }
@@ -49,7 +62,8 @@ def audit_scad_file(path: Path) -> dict[str, Any]:
 
 def main() -> int:
     scad_files = sorted(CAD_DIR.rglob("*.scad"))
-    scad_audits = [audit_scad_file(p) for p in scad_files]
+    defined_constants = extract_defined_constants(CAD_DIR / "config" / "print_dimensions.scad")
+    scad_audits = [audit_scad_file(p, defined_constants) for p in scad_files]
 
     with PRINT_CFG_PATH.open("r", encoding="utf-8") as fh:
         cfg = yaml.safe_load(fh)

@@ -1,7 +1,7 @@
 // VISION-X Base Housing (VX-3DP-001) — Provisional Parametric Template
 include <../config/print_dimensions.scad>
 
-module base_housing() {
+module base_housing(bolt_circle_radius = BASE_BOLT_CIRCLE_R) {
     difference() {
         union() {
             cylinder(r = BASE_RADIUS, h = BASE_HEIGHT);
@@ -13,10 +13,10 @@ module base_housing() {
         // Top bearing seat for rotating turret shaft (608ZZ provisional)
         translate([0, 0, BASE_HEIGHT - BEARING_W])
             cylinder(d = BEARING_OD + TOL_BEARING_SEAT, h = BEARING_W + 0.5);
-        // 4x M4 base mounting holes on flange (bolt circle = BASE_BOLT_CIRCLE_R = 66.5mm)
+        // 4x M4 base mounting holes on flange (45, 135, 225, 315 deg)
         for (a = [0 : 90 : 270]) {
             rotate([0, 0, a + 45])
-                translate([BASE_BOLT_CIRCLE_R, 0, -0.5])
+                translate([bolt_circle_radius, 0, -0.5])
                     cylinder(d = M4_CLEARANCE_D, h = BASE_FLANGE_H + 1.0);
         }
         // Rear cable pass-through slot

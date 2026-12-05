@@ -12,10 +12,11 @@ TOL_FASTENER      = 0.30;
 MIN_WALL          = 2.4;
 
 // --- Canonical Robot Link Dimensions (mm, matching vision_x.urdf) ---
-BASE_RADIUS       = 65.0;
-BASE_HEIGHT       = 50.0;
-BASE_FLANGE_R     = 70.0;
-BASE_FLANGE_H     = 8.0;
+BASE_RADIUS        = 65.0;
+BASE_HEIGHT        = 50.0;
+BASE_FLANGE_R      = 74.0;  // Radial wall = 74.0 - (66.5 + 4.3/2) = 5.35mm (>= MIN_WALL)
+BASE_BOLT_CIRCLE_R = 66.5;  // Shared 4x M4 bolt-circle radius (45, 135, 225, 315 deg)
+BASE_FLANGE_H      = 8.0;
 
 TURRET_RADIUS     = 45.0;
 TURRET_HEIGHT     = 60.0;

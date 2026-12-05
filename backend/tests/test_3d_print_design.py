@@ -100,6 +100,19 @@ def test_base_flange_radial_wall_thickness_meets_minimum() -> None:
     assert radial_wall >= min_wall
 
 
+def test_all_scad_constants_defined_in_print_dimensions() -> None:
+    import audit_cad_manufacturing as auditor
+
+    dims_path = REPO_ROOT / "robot" / "cad" / "config" / "print_dimensions.scad"
+    defined = auditor.extract_defined_constants(dims_path)
+    assert "BASE_FLANGE_R" in defined
+    assert "BASE_BOLT_CIRCLE_R" in defined
+    for scad_path in sorted((REPO_ROOT / "robot" / "cad").rglob("*.scad")):
+        res = auditor.audit_scad_file(scad_path, defined)
+        assert res["static_ok"] is True, f"SCAD audit failed for {scad_path}: {res['issues']}"
+        assert res["undefined_constants"] == []
+
+
 def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:
     from app.kinematics.forward_kinematics import ForwardKinematicsEngine
     from app.robot import load_urdf

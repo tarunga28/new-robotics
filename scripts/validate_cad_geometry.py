@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Independent CAD Parameter, OpenSCAD Rendering & Trimesh Geometry Verifier for VISION-X.
+"""Independent CAD Parameter, OpenSCAD Rendering & Crash-Resistant Trimesh Verifier for VISION-X.
 
 Separates:
   1. Mathematical parameter checks (parsed directly from robot/cad/config/print_dimensions.scad).
   2. Real OpenSCAD CLI rendering + Trimesh physical mesh & ray-intersection verification.
 
 Every check is explicitly labeled PASS, FAIL, or NOT RUN.
-When --render-meshes is requested, ANY non-PASS status (FAIL or NOT RUN) returns exit code 1.
+Each of the 10 STL targets is inspected independently so one failure never aborts the rest,
+and cad_geometry_report.json is always written when --output-dir is specified.
 """
 
 from __future__ import annotations
@@ -27,6 +28,21 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PRINT_CFG_PATH = REPO_ROOT / "robot" / "config" / "3d_printing.yaml"
 PRINT_DIMS_SCAD = REPO_ROOT / "robot" / "cad" / "config" / "print_dimensions.scad"
+
+EXPECTED_STL_TARGETS = (
+    "electronics_tray",
+    "raspberry_pi_case",
+    "esp32_case",
+    "camera_mast",
+    "base_housing",
+    "base_mount",
+    "raspberry_pi_lid",
+    "esp32_lid",
+    "camera_mast_lower",
+    "camera_mast_upper",
+)
+
+INTENTIONAL_MULTI_BODY_TARGETS = frozenset({"camera_mast"})
 
 
 def parse_scad_constants(path: Path = PRINT_DIMS_SCAD) -> dict[str, float]:
@@ -49,16 +65,84 @@ def get_openscad_version(openscad_bin: str | None) -> str | None:
 
 
 def check_clear_ray_paths(mesh: Any, origins: Any, directions: Any) -> list[int]:
-    """Fire rays through a Trimesh object and return indices of any blocked rays.
-
-    Properly unpacks the 3-tuple (locations, index_ray, index_tri) returned by
-    trimesh.ray.intersects_location().
-    """
+    """Fire rays through a Trimesh object and return indices of any blocked rays."""
     _locations, index_ray, _index_tri = mesh.ray.intersects_location(
         ray_origins=origins,
         ray_directions=directions,
     )
     return sorted(set(int(i) for i in index_ray))
+
+
+def split_mesh_components(mesh: Any) -> list[Any]:
+    """Split mesh into connected components using SciPy graph engine when supported."""
+    try:
+        return list(mesh.split(only_watertight=False, engine="scipy"))
+    except TypeError:
+        # Older/alternative Trimesh signatures without explicit engine kwarg
+        return list(mesh.split(only_watertight=False))
+
+
+def inspect_loaded_mesh(name: str, mesh: Any, c: dict[str, float]) -> dict[str, Any]:
+    """Inspect an already-loaded Trimesh object with structured failure classification."""
+    import numpy as np
+
+    try:
+        if len(mesh.vertices) == 0 or len(mesh.faces) == 0:
+            return {
+                "status": "FAIL",
+                "failure_category": "invalid_geometry",
+                "error_message": "Mesh has zero vertices or faces",
+            }
+        finite = bool(np.all(np.isfinite(mesh.vertices)))
+        if not finite:
+            return {
+                "status": "FAIL",
+                "failure_category": "invalid_geometry",
+                "error_message": "Mesh contains non-finite vertex coordinates",
+            }
+        extents = [round(float(x), 3) for x in mesh.extents]
+        volume = round(float(mesh.volume), 3)
+        watertight = bool(mesh.is_watertight)
+        components = split_mesh_components(mesh)
+        bodies = len(components)
+        expected_single = name not in INTENTIONAL_MULTI_BODY_TARGETS
+        body_count_ok = (bodies == 1) if expected_single else (bodies >= 1)
+        fits_bv = (
+            extents[0] <= c["PRINTER_BUILD_X"]
+            and extents[1] <= c["PRINTER_BUILD_Y"]
+            and extents[2] <= c["PRINTER_BUILD_Z"]
+        ) if name != "camera_mast" else True
+
+        failure_category: str | None = None
+        if volume <= 0.0:
+            failure_category = "invalid_geometry"
+        elif not watertight:
+            failure_category = "non_watertight_geometry"
+        elif not body_count_ok:
+            failure_category = "disconnected_components"
+        elif not fits_bv:
+            failure_category = "build_volume_failure"
+
+        return {
+            "status": "PASS" if failure_category is None else "FAIL",
+            "failure_category": failure_category,
+            "vertices": int(len(mesh.vertices)),
+            "faces": int(len(mesh.faces)),
+            "is_watertight": watertight,
+            "connected_components": bodies,
+            "intentional_multi_body": not expected_single,
+            "volume_mm3": volume,
+            "extents_mm": extents,
+            "fits_printer_build_volume": fits_bv,
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "status": "FAIL",
+            "failure_category": "stl_loading_failure",
+            "failed_operation": "inspect_loaded_mesh",
+            "exception_type": type(exc).__name__,
+            "error_message": str(exc),
+        }
 
 
 def _run_openscad_mesh_verification(
@@ -68,9 +152,9 @@ def _run_openscad_mesh_verification(
     tray_hole_points: list[tuple[float, float]],
     mast_base_points: list[tuple[float, float]],
 ) -> dict[str, Any]:
-    """Export real STL meshes via OpenSCAD CLI and inspect them with Trimesh."""
+    """Export all 10 required STL meshes via OpenSCAD CLI and inspect each independently."""
     output_dir.mkdir(parents=True, exist_ok=True)
-    targets = {
+    targets: dict[str, Path] = {
         "electronics_tray": REPO_ROOT / "robot/cad/electronics/electronics_tray.scad",
         "raspberry_pi_case": REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad",
         "esp32_case": REPO_ROOT / "robot/cad/electronics/esp32_case.scad",
@@ -79,7 +163,6 @@ def _run_openscad_mesh_verification(
         "base_mount": REPO_ROOT / "robot/cad/base/base_mount.scad",
     }
 
-    # Wrapper SCADs use absolute paths so OpenSCAD resolves them from output_dir cleanly
     rpi_scad = (REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad").resolve().as_posix()
     esp_scad = (REPO_ROOT / "robot/cad/electronics/esp32_case.scad").resolve().as_posix()
     mast_scad = (REPO_ROOT / "robot/cad/electronics/camera_mast.scad").resolve().as_posix()
@@ -98,93 +181,131 @@ def _run_openscad_mesh_verification(
     mesh_results: dict[str, Any] = {}
     ray_results: dict[str, Any] = {}
 
+    deps: dict[str, str | None] = {"trimesh": None, "scipy": None, "rtree": None}
     try:
         import numpy as np
         import trimesh
-        trimesh_version: str | None = getattr(trimesh, "__version__", "unknown")
+        deps["trimesh"] = getattr(trimesh, "__version__", "unknown")
         trimesh_available = True
     except ImportError:
-        trimesh_version = None
         trimesh_available = False
+    try:
+        import scipy
+        deps["scipy"] = getattr(scipy, "__version__", "unknown")
+    except ImportError:
+        pass
+    try:
+        import rtree
+        deps["rtree"] = getattr(rtree, "__version__", "unknown")
+    except ImportError:
+        pass
 
-    # camera_mast is an assembled 2-body preview (lower + upper)
-    intentional_multi_body = {"camera_mast"}
-
-    for name, scad_path in targets.items():
+    for name in EXPECTED_STL_TARGETS:
+        scad_path = targets[name]
         stl_path = output_dir / f"{name}.stl"
-        cmd = [openscad_bin, "--hardwarnings", "-o", str(stl_path), str(scad_path)]
-        proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, check=False)
-        ok = proc.returncode == 0 and stl_path.is_file() and stl_path.stat().st_size > 0
-        render_results[name] = {
-            "status": "PASS" if ok else "FAIL",
-            "returncode": proc.returncode,
-            "stl_path": str(stl_path),
-            "stderr_tail": proc.stderr.strip()[-300:],
-        }
-        if not ok:
-            mesh_results[name] = {"status": "FAIL", "reason": "STL export failed"}
+        try:
+            cmd = [openscad_bin, "--hardwarnings", "-o", str(stl_path), str(scad_path)]
+            proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, check=False)
+            ok = proc.returncode == 0 and stl_path.is_file() and stl_path.stat().st_size > 0
+            render_results[name] = {
+                "status": "PASS" if ok else "FAIL",
+                "failure_category": None if ok else "stl_export_failure",
+                "returncode": proc.returncode,
+                "stl_path": str(stl_path),
+                "stderr_tail": proc.stderr.strip()[-300:],
+            }
+        except Exception as exc:  # noqa: BLE001
+            render_results[name] = {
+                "status": "FAIL",
+                "failure_category": "stl_export_failure",
+                "failed_operation": "openscad_export",
+                "exception_type": type(exc).__name__,
+                "error_message": str(exc),
+            }
+            mesh_results[name] = {"status": "FAIL", "failure_category": "stl_export_failure"}
+            continue
+
+        if render_results[name]["status"] != "PASS":
+            mesh_results[name] = {"status": "FAIL", "failure_category": "stl_export_failure"}
             continue
         if not trimesh_available:
-            mesh_results[name] = {"status": "NOT RUN", "reason": "trimesh not installed"}
+            mesh_results[name] = {
+                "status": "NOT RUN",
+                "failure_category": "verification_not_performed",
+                "reason": "trimesh not installed",
+            }
             continue
 
-        mesh = trimesh.load(str(stl_path), force="mesh")
-        extents = [round(float(x), 3) for x in mesh.extents]
-        finite = bool(np.all(np.isfinite(mesh.vertices)))
-        volume = round(float(mesh.volume), 3)
-        watertight = bool(mesh.is_watertight)
-        bodies = len(mesh.split(only_watertight=False))
-        expected_single = name not in intentional_multi_body
-        body_count_ok = (bodies == 1) if expected_single else (bodies >= 1)
-        fits_bv = (
-            extents[0] <= c["PRINTER_BUILD_X"]
-            and extents[1] <= c["PRINTER_BUILD_Y"]
-            and extents[2] <= c["PRINTER_BUILD_Z"]
-        ) if name != "camera_mast" else True
+        try:
+            mesh = trimesh.load(str(stl_path), force="mesh")
+        except Exception as exc:  # noqa: BLE001
+            mesh_results[name] = {
+                "status": "FAIL",
+                "failure_category": "stl_loading_failure",
+                "failed_operation": "trimesh.load",
+                "exception_type": type(exc).__name__,
+                "error_message": str(exc),
+            }
+            continue
 
-        mesh_ok = finite and volume > 0.0 and watertight and body_count_ok and fits_bv
-        mesh_results[name] = {
-            "status": "PASS" if mesh_ok else "FAIL",
-            "vertices": int(len(mesh.vertices)),
-            "faces": int(len(mesh.faces)),
-            "is_watertight": watertight,
-            "connected_components": bodies,
-            "intentional_multi_body": not expected_single,
-            "volume_mm3": volume,
-            "extents_mm": extents,
-            "fits_printer_build_volume": fits_bv,
-        }
+        mesh_results[name] = inspect_loaded_mesh(name, mesh, c)
 
         if name == "electronics_tray":
-            origins = np.array([[x, y, -50.0] for x, y in tray_hole_points], dtype=float)
-            directions = np.tile(np.array([[0.0, 0.0, 1.0]]), (len(tray_hole_points), 1))
-            blocked = check_clear_ray_paths(mesh, origins, directions)
-            ray_results["electronics_tray_10_holes_clear"] = {
-                "status": "PASS" if len(blocked) == 0 else "FAIL",
-                "method": "trimesh.ray.intersects_location",
-                "checked_hole_count": len(tray_hole_points),
-                "blocked_hole_indices": blocked,
-            }
+            try:
+                origins = np.array([[x, y, -50.0] for x, y in tray_hole_points], dtype=float)
+                directions = np.tile(np.array([[0.0, 0.0, 1.0]]), (len(tray_hole_points), 1))
+                blocked = check_clear_ray_paths(mesh, origins, directions)
+                ray_results["electronics_tray_10_holes_clear"] = {
+                    "status": "PASS" if len(blocked) == 0 else "FAIL",
+                    "failure_category": None if len(blocked) == 0 else "ray_intersection_failure",
+                    "method": "trimesh.ray.intersects_location",
+                    "checked_hole_count": len(tray_hole_points),
+                    "blocked_hole_indices": blocked,
+                }
+            except Exception as exc:  # noqa: BLE001
+                ray_results["electronics_tray_10_holes_clear"] = {
+                    "status": "FAIL",
+                    "failure_category": "ray_intersection_failure",
+                    "failed_operation": "check_clear_ray_paths",
+                    "exception_type": type(exc).__name__,
+                    "error_message": str(exc),
+                }
         elif name == "camera_mast_lower":
-            origins = np.array([[x, y, -50.0] for x, y in mast_base_points], dtype=float)
-            directions = np.tile(np.array([[0.0, 0.0, 1.0]]), (len(mast_base_points), 1))
-            blocked = check_clear_ray_paths(mesh, origins, directions)
-            ray_results["camera_mast_lower_2_base_holes_clear"] = {
-                "status": "PASS" if len(blocked) == 0 else "FAIL",
-                "method": "trimesh.ray.intersects_location",
-                "checked_hole_count": len(mast_base_points),
-                "blocked_hole_indices": blocked,
-            }
+            try:
+                origins = np.array([[x, y, -50.0] for x, y in mast_base_points], dtype=float)
+                directions = np.tile(np.array([[0.0, 0.0, 1.0]]), (len(mast_base_points), 1))
+                blocked = check_clear_ray_paths(mesh, origins, directions)
+                ray_results["camera_mast_lower_2_base_holes_clear"] = {
+                    "status": "PASS" if len(blocked) == 0 else "FAIL",
+                    "failure_category": None if len(blocked) == 0 else "ray_intersection_failure",
+                    "method": "trimesh.ray.intersects_location",
+                    "checked_hole_count": len(mast_base_points),
+                    "blocked_hole_indices": blocked,
+                }
+            except Exception as exc:  # noqa: BLE001
+                ray_results["camera_mast_lower_2_base_holes_clear"] = {
+                    "status": "FAIL",
+                    "failure_category": "ray_intersection_failure",
+                    "failed_operation": "check_clear_ray_paths",
+                    "exception_type": type(exc).__name__,
+                    "error_message": str(exc),
+                }
 
-    all_renders_ok = all(r["status"] == "PASS" for r in render_results.values())
-    all_meshes_ok = trimesh_available and all(m["status"] == "PASS" for m in mesh_results.values())
-    all_rays_ok = trimesh_available and bool(ray_results) and all(r["status"] == "PASS" for r in ray_results.values())
+    all_renders_ok = all(render_results.get(t, {}).get("status") == "PASS" for t in EXPECTED_STL_TARGETS)
+    all_meshes_ok = trimesh_available and all(mesh_results.get(t, {}).get("status") == "PASS" for t in EXPECTED_STL_TARGETS)
+    all_rays_ok = (
+        trimesh_available
+        and len(ray_results) == 2
+        and all(r.get("status") == "PASS" for r in ray_results.values())
+    )
 
     return {
         "status": "PASS" if (all_renders_ok and all_meshes_ok and all_rays_ok) else ("NOT RUN" if not trimesh_available else "FAIL"),
+        "dependencies": deps,
         "trimesh_available": trimesh_available,
-        "trimesh_version": trimesh_version,
-        "exported_stl_count": sum(1 for r in render_results.values() if r["status"] == "PASS"),
+        "trimesh_version": deps["trimesh"],
+        "exported_stl_count": sum(1 for r in render_results.values() if r.get("status") == "PASS"),
+        "expected_stl_count": len(EXPECTED_STL_TARGETS),
         "renders": render_results,
         "meshes": mesh_results,
         "ray_checks": ray_results,
@@ -283,12 +404,15 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
         reason = "openscad CLI not installed" if not openscad_bin else "mesh rendering not requested (--render-meshes)"
         mesh_verification = {
             "status": "NOT RUN",
+            "failure_category": "verification_not_performed",
             "reason": reason,
+            "dependencies": {"trimesh": None, "scipy": None, "rtree": None},
             "trimesh_available": False,
             "trimesh_version": None,
             "exported_stl_count": 0,
-            "renders": {},
-            "meshes": {},
+            "expected_stl_count": len(EXPECTED_STL_TARGETS),
+            "renders": {t: {"status": "NOT RUN", "reason": reason} for t in EXPECTED_STL_TARGETS},
+            "meshes": {t: {"status": "NOT RUN", "reason": reason} for t in EXPECTED_STL_TARGETS},
             "ray_checks": {},
         }
 

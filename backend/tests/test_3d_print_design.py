@@ -208,6 +208,52 @@ def test_ray_intersection_unpacks_three_tuple_and_exit_code_fails_on_not_run() -
         assert res.returncode == 1
 
 
+def test_crash_resistant_mesh_inspection_and_all_ten_targets(tmp_path: Path) -> None:
+    import numpy as np
+    import validate_cad_geometry as geom_val
+
+    c = geom_val.parse_scad_constants()
+    assert len(geom_val.EXPECTED_STL_TARGETS) == 10
+
+    class _FakeMesh:
+        def __init__(self, watertight: bool, volume: float, bodies: int, extents=(20.0, 20.0, 20.0), fail_split=False):
+            self.vertices = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+            self.faces = np.array([[0, 1, 2]])
+            self.is_watertight = watertight
+            self.volume = volume
+            self.extents = np.array(extents)
+            self._bodies = bodies
+            self._fail_split = fail_split
+
+        def split(self, only_watertight=False, engine="scipy"):
+            if self._fail_split:
+                raise ImportError("no graph engines available!")
+            return [object()] * self._bodies
+
+    # Single-body watertight passes
+    ok = geom_val.inspect_loaded_mesh("electronics_tray", _FakeMesh(True, 100.0, 1), c)
+    assert ok["status"] == "PASS"
+
+    # Non-watertight fails with explicit category
+    nw = geom_val.inspect_loaded_mesh("electronics_tray", _FakeMesh(False, 100.0, 1), c)
+    assert nw["status"] == "FAIL" and nw["failure_category"] == "non_watertight_geometry"
+
+    # Unexpected 2 bodies fails for single-body target, but passes for intentional multi-body camera_mast
+    disc = geom_val.inspect_loaded_mesh("electronics_tray", _FakeMesh(True, 100.0, 2), c)
+    assert disc["status"] == "FAIL" and disc["failure_category"] == "disconnected_components"
+    multi_ok = geom_val.inspect_loaded_mesh("camera_mast", _FakeMesh(True, 100.0, 2), c)
+    assert multi_ok["status"] == "PASS" and multi_ok["intentional_multi_body"] is True
+
+    # Missing graph backend is caught cleanly without crashing
+    no_graph = geom_val.inspect_loaded_mesh("electronics_tray", _FakeMesh(True, 100.0, 1, fail_split=True), c)
+    assert no_graph["status"] == "FAIL" and no_graph["exception_type"] == "ImportError"
+
+    # All 10 targets are represented in the report even when NOT RUN
+    report = geom_val.validate_geometry(render_meshes=False, output_dir=tmp_path)
+    assert set(report["mesh_verification"]["renders"].keys()) == set(geom_val.EXPECTED_STL_TARGETS)
+    assert set(report["mesh_verification"]["meshes"].keys()) == set(geom_val.EXPECTED_STL_TARGETS)
+
+
 def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:
     from app.kinematics.forward_kinematics import ForwardKinematicsEngine
     from app.robot import load_urdf

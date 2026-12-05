@@ -163,12 +163,12 @@ jobs:
         run: |
           mkdir -p artifacts/cad_verification/previews
           python3 - <<'PY'
-          import struct, subprocess
+          import re, struct, subprocess
           import numpy as np
           from PIL import Image
           from pathlib import Path
-          src_lines = Path("robot/cad/assembly/vision_x_assembly.scad").read_text(encoding="utf-8").splitlines()
-          base_no_vp = "\n".join(ln for ln in src_lines if not ln.lstrip().startswith(("$vpt", "$vpr", "$vpd"))) + "\n"
+          src = Path("robot/cad/assembly/vision_x_assembly.scad").read_text(encoding="utf-8")
+          base_no_vp = re.sub(r"^\$vp[trd]\s*=[^;]+;\s*$", "", src, flags=re.MULTILINE)
           exploded_scad = Path("robot/cad/assembly/_ci_exploded_preview.scad")
           exploded_scad.write_text(
               base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;"),

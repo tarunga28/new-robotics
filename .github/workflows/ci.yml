@@ -53,7 +53,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y openscad xvfb libspatialindex-dev
-          pip install "pyyaml>=6.0" "numpy>=1.26,<3.0" "scipy>=1.11,<2.0" "rtree>=1.2.0" "trimesh>=4.0.0" "pillow>=10.0.0"
+          pip install "pyyaml>=6.0" "numpy>=1.26,<3.0" "scipy>=1.11,<2.0" "rtree>=1.2.0" "trimesh>=4.0.0" "pillow>=10.0.0" "pytest>=8,<9"
       - name: Verify CAD Python dependencies & SciPy graph-engine smoke test
         run: |
           python3 - <<'PY'
@@ -71,6 +71,23 @@ jobs:
         run: |
           openscad --version
           python3 scripts/validate_cad_geometry.py --render-meshes --output-dir artifacts/cad_verification
+      - name: Evaluate preliminary camera concepts with native STL meshes
+        run: |
+          python3 -m pytest -q backend/tests/test_workspace_envelope.py
+          mkdir -p artifacts/cad_verification/concept_studies
+          for concept in A B C; do
+            openscad --hardwarnings -D "concept=\"$concept\"" \
+              -o "artifacts/cad_verification/concept_studies/$concept.stl" \
+              docs/engineering/vision-x-collision-study/camera-support-concepts.scad
+            xvfb-run -a openscad --hardwarnings -D "concept=\"$concept\"" --autocenter --viewall \
+              --imgsize=800,600 -o "artifacts/cad_verification/concept_studies/$concept.png" \
+              docs/engineering/vision-x-collision-study/camera-support-concepts.scad
+          done
+          python3 scripts/analyze_workspace_envelope.py --stl-dir artifacts/cad_verification \
+            --output artifacts/cad_verification/concept_studies/workspace_bound.json
+          python3 scripts/evaluate_camera_concepts.py --robot-stl-dir artifacts/cad_verification \
+            --concept-stl-dir artifacts/cad_verification/concept_studies \
+            --output artifacts/cad_verification/concept_studies/concept_results.json
       - name: Render & verify 12 individual component PNG previews (headless, --hardwarnings)
         if: always()
         run: |
@@ -153,6 +170,74 @@ jobs:
           assert not fg[:, :margin].any(), "Robot cropped at LEFT edge of preview_assembly.png"
           assert not fg[:, -margin:].any(), "Robot cropped at RIGHT edge of preview_assembly.png"
           print(f"preview_assembly.png verified: {w}x{h}, {png.stat().st_size} bytes, fg_ratio={fg_ratio:.4f}, 15px border clear on all 4 edges")
+          PY
+      - name: Run mechanical assembly, tolerance & motion-range collision validation (PR #14)
+        run: |
+          python3 scripts/validate_mechanical_assembly.py --output artifacts/cad_verification/mechanical_validation_report.json
+          python3 scripts/validate_collision_clearance.py --stl-dir artifacts/cad_verification --output artifacts/cad_verification/collision_clearance_report.json
+      - name: Render & verify 7 paired mechanical interface & exploded PNG previews (headless, --hardwarnings)
+        if: always()
+        run: |
+          mkdir -p artifacts/cad_verification/previews
+          python3 - <<'PY'
+          import re, struct, subprocess
+          import numpy as np
+          from PIL import Image
+          from pathlib import Path
+          src = Path("robot/cad/assembly/vision_x_assembly.scad").read_text(encoding="utf-8")
+          base_no_vp = re.sub(r"^\$vp[trd]\s*=[^;]+;\s*$", "", src, flags=re.MULTILINE)
+          tmp_scad = Path("robot/cad/assembly/_ci_paired_preview.scad")
+          views = {
+              "exploded_assembly": (
+                  base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;"),
+                  ["--camera=35,0,195,62,0,38,1400"],
+              ),
+              "interface_base_shoulder": (
+                  "include <../config/print_dimensions.scad>\nuse <../base/base_mount.scad>\nuse <../base/base_housing.scad>\nuse <../arm/shoulder_housing.scad>\nbase_mount();\nbase_housing();\ntranslate([0, 0, BASE_HEIGHT]) shoulder_housing();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_elbow_forearm": (
+                  "include <../config/print_dimensions.scad>\nuse <../arm/upper_arm.scad>\nuse <../arm/elbow_housing.scad>\nuse <../arm/forearm.scad>\nupper_arm();\ntranslate([0, 0, UPPER_ARM_LEN]) { elbow_housing(); rotate([0, 35, 0]) forearm(); }\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_forearm_gripper": (
+                  "include <../config/print_dimensions.scad>\nuse <../arm/forearm.scad>\nuse <../gripper/gripper_body.scad>\nforearm();\ntranslate([0, 0, FOREARM_LEN]) gripper_body();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_gripper": (
+                  "include <../config/print_dimensions.scad>\nuse <../gripper/gripper_body.scad>\nuse <../gripper/gripper_left_finger.scad>\nuse <../gripper/gripper_right_finger.scad>\ngripper_body();\ntranslate([0, GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z]) rotate([15, 0, 0]) gripper_left_finger();\ntranslate([0, -GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z]) rotate([-15, 0, 0]) gripper_right_finger();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_camera_mast": (
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/camera_mast.scad>\nuse <../electronics/camera_mount.scad>\ncamera_mast();\ntranslate([-(BASE_FLANGE_R + CAM_MAST_BRIDGE_L) + CAM_MAST_ARM_LEN - 10, 0, CAM_MAST_HEIGHT]) rotate([0, CAM_TILT_DEG, 90]) camera_mount();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_electronics_tray": (
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/electronics_tray.scad>\nuse <../electronics/raspberry_pi_case.scad>\nuse <../electronics/esp32_case.scad>\nelectronics_tray();\ntranslate([BASE_FLANGE_R + TRAY_BRIDGE_LEN + RPI5_TRAY_X, RPI5_TRAY_Y, TRAY_THICKNESS]) raspberry_pi_case();\ntranslate([BASE_FLANGE_R + TRAY_BRIDGE_LEN + ESP32_TRAY_X, ESP32_TRAY_Y, TRAY_THICKNESS]) esp32_case();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+          }
+          try:
+              for name, (scad_txt, cam_flags) in views.items():
+                  tmp_scad.write_text(scad_txt, encoding="utf-8")
+                  png = Path(f"artifacts/cad_verification/previews/preview_{name}.png")
+                  cmd = [
+                      "xvfb-run", "-a", "openscad", "--hardwarnings",
+                      "--imgsize=800,600", *cam_flags,
+                      "-o", str(png), str(tmp_scad),
+                  ]
+                  proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+                  assert proc.returncode == 0, f"{name} failed: {proc.stderr}"
+                  data = png.read_bytes()
+                  assert data[:8] == b"\x89PNG\r\n\x1a\n"
+                  w, h = struct.unpack(">II", data[16:24])
+                  assert (w, h) == (800, 600)
+                  arr = np.asarray(Image.open(png).convert("RGB"))
+                  fg = np.any(np.abs(arr.astype(int) - arr[0, 0].astype(int)) > 8, axis=2)
+                  assert float(fg.mean()) > 0.002, f"{name} preview blank (fg={float(fg.mean()):.5f})"
+                  print(f"preview_{name}.png verified: {w}x{h}, {png.stat().st_size} bytes")
+          finally:
+              tmp_scad.unlink(missing_ok=True)
           PY
       - name: Verify required CI artifact files exist
         if: always()

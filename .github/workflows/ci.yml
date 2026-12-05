@@ -172,20 +172,34 @@ jobs:
           tmp_scad = Path("robot/cad/assembly/_ci_interface_preview.scad")
           tmp_scad.write_text(base_no_vp, encoding="utf-8")
           views = {
-              "exploded_assembly": ("35,0,175,65,0,42,1450", True),
-              "interface_base_shoulder": ("0,0,70,65,0,35,450", False),
-              "interface_elbow_forearm": ("110,0,245,65,0,35,480", False),
-              "interface_gripper": ("200,0,275,65,0,35,480", False),
-              "interface_camera_mast": ("-145,0,170,70,0,30,520", False),
+              "exploded_assembly": (
+                  base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;"),
+                  ["--camera=35,0,220,62,0,38,1650"],
+              ),
+              "interface_base_shoulder": (
+                  "include <../config/print_dimensions.scad>\nuse <../base/base_housing.scad>\nuse <../arm/shoulder_housing.scad>\nbase_housing();\ntranslate([0, 0, BASE_HEIGHT]) shoulder_housing();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_elbow_forearm": (
+                  "include <../config/print_dimensions.scad>\nuse <../arm/elbow_housing.scad>\nuse <../arm/forearm.scad>\nelbow_housing();\nforearm();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_gripper": (
+                  "include <../config/print_dimensions.scad>\nuse <../gripper/gripper_body.scad>\nuse <../gripper/gripper_left_finger.scad>\nuse <../gripper/gripper_right_finger.scad>\ngripper_body();\ntranslate([0, GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z - 6]) gripper_left_finger();\ntranslate([0, -GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z - 6]) gripper_right_finger();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_camera_mast": (
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/camera_mast.scad>\nuse <../electronics/camera_mount.scad>\ncamera_mast();\n",
+                  ["--autocenter", "--viewall"],
+              ),
           }
           try:
-              for name, (cam, exploded) in views.items():
-                  scad_txt = base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;") if exploded else base_no_vp
+              for name, (scad_txt, cam_flags) in views.items():
                   tmp_scad.write_text(scad_txt, encoding="utf-8")
                   png = Path(f"artifacts/cad_verification/previews/preview_{name}.png")
                   cmd = [
                       "xvfb-run", "-a", "openscad", "--hardwarnings",
-                      "--imgsize=800,600", f"--camera={cam}",
+                      "--imgsize=800,600", *cam_flags,
                       "-o", str(png), str(tmp_scad),
                   ]
                   proc = subprocess.run(cmd, capture_output=True, text=True, check=False)

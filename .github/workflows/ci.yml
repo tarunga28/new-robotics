@@ -172,19 +172,21 @@ jobs:
           tmp_scad = Path("robot/cad/assembly/_ci_interface_preview.scad")
           tmp_scad.write_text(base_no_vp, encoding="utf-8")
           views = {
-              "exploded_assembly": ("35,0,175,65,0,42,1450", ["-D", "EXPLODED_VIEW=true"]),
-              "interface_base_shoulder": ("0,0,70,65,0,35,420", []),
-              "interface_elbow_forearm": ("75,0,240,65,0,35,450", []),
-              "interface_gripper": ("140,0,295,65,0,35,480", []),
-              "interface_camera_mast": ("-145,0,170,70,0,30,480", []),
+              "exploded_assembly": ("35,0,175,65,0,42,1450", True),
+              "interface_base_shoulder": ("0,0,70,65,0,35,450", False),
+              "interface_elbow_forearm": ("110,0,245,65,0,35,480", False),
+              "interface_gripper": ("200,0,275,65,0,35,480", False),
+              "interface_camera_mast": ("-145,0,170,70,0,30,520", False),
           }
           try:
-              for name, (cam, extra) in views.items():
+              for name, (cam, exploded) in views.items():
+                  scad_txt = base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;") if exploded else base_no_vp
+                  tmp_scad.write_text(scad_txt, encoding="utf-8")
                   png = Path(f"artifacts/cad_verification/previews/preview_{name}.png")
                   cmd = [
                       "xvfb-run", "-a", "openscad", "--hardwarnings",
                       "--imgsize=800,600", f"--camera={cam}",
-                      *extra, "-o", str(png), str(tmp_scad),
+                      "-o", str(png), str(tmp_scad),
                   ]
                   proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
                   assert proc.returncode == 0, f"{name} failed: {proc.stderr}"

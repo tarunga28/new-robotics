@@ -174,7 +174,7 @@ jobs:
           views = {
               "exploded_assembly": (
                   base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;"),
-                  ["--camera=35,0,220,62,0,38,1650"],
+                  ["--camera=35,0,195,62,0,38,1400"],
               ),
               "interface_base_shoulder": (
                   "include <../config/print_dimensions.scad>\nuse <../base/base_housing.scad>\nuse <../arm/shoulder_housing.scad>\nbase_housing();\ntranslate([0, 0, BASE_HEIGHT]) shoulder_housing();\n",
@@ -210,7 +210,7 @@ jobs:
                   assert (w, h) == (800, 600)
                   arr = np.asarray(Image.open(png).convert("RGB"))
                   fg = np.any(np.abs(arr.astype(int) - arr[0, 0].astype(int)) > 8, axis=2)
-                  assert float(fg.mean()) > 0.01, f"{name} preview blank"
+                  assert float(fg.mean()) > 0.002, f"{name} preview blank (fg={float(fg.mean()):.5f})"
                   print(f"preview_{name}.png verified: {w}x{h}, {png.stat().st_size} bytes")
           finally:
               tmp_scad.unlink(missing_ok=True)

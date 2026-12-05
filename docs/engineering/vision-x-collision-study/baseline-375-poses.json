@@ -1,0 +1,3410 @@
+{
+  "schema_version": "1.3",
+  "fabrication_ready": false,
+  "urdf_source": "robot/urdf/vision_x.urdf",
+  "validation_method": "moller_triangle_triangle_intersection_plus_bidirectional_containment",
+  "actuators": [
+    "base_joint",
+    "shoulder_joint",
+    "elbow_joint",
+    "gripper_joint"
+  ],
+  "mimic_joint": {
+    "name": "gripper_mimic_joint",
+    "parent": "gripper_joint",
+    "multiplier": -1.0
+  },
+  "sampling_resolution": {
+    "base_rad": [
+      -1.5708,
+      -0.7854,
+      0.0,
+      0.7853999999999999,
+      1.5708
+    ],
+    "shoulder_rad": [
+      -1.2217,
+      -0.61085,
+      0.0,
+      0.6108499999999999,
+      1.2217
+    ],
+    "elbow_rad": [
+      -1.5708,
+      -0.7854,
+      0.0,
+      0.7853999999999999,
+      1.5708
+    ],
+    "gripper_rad": [
+      0.0,
+      0.3927,
+      0.7854
+    ],
+    "total_deterministic_poses": 375,
+    "discrete_sampling_limitation": "Only grid points are checked. Every interval between them, including simultaneous joint motions, remains unverified; no adaptive or continuous swept-volume checking is implemented.",
+    "geometry_limitations": "Coplanar overlaps, surface touching, boundary intersections and containment of vertices beyond the first 64 candidates may be missed; contact is not distinguished from penetration."
+  },
+  "stl_inventory_check": {
+    "checked": true,
+    "loaded_participating_meshes": 19,
+    "missing_stls": [],
+    "invalid_stls": []
+  },
+  "joint_limit_violations": [],
+  "diagnostics": {
+    "counts_by_component_pair": {
+      "upper_arm__vs__camera_mast_upper": 30,
+      "elbow_housing__vs__camera_mast_upper": 27,
+      "forearm__vs__camera_mast_upper": 24,
+      "upper_arm__vs__camera_mast_lower": 15,
+      "forearm__vs__camera_mount": 12,
+      "gripper_body__vs__camera_mount": 12,
+      "elbow_housing__vs__camera_mast_lower": 9,
+      "gripper_right_finger__vs__camera_mount": 7,
+      "gripper_left_finger__vs__camera_mount": 6,
+      "gripper_body__vs__camera_mast_upper": 6,
+      "gripper_body__vs__raspberry_pi_case": 3,
+      "gripper_body__vs__esp32_case": 3,
+      "gripper_left_finger__vs__electronics_tray": 3,
+      "gripper_right_finger__vs__electronics_tray": 3,
+      "gripper_right_finger__vs__raspberry_pi_case": 3,
+      "gripper_left_finger__vs__raspberry_pi_case": 2,
+      "gripper_left_finger__vs__camera_mast_upper": 1,
+      "gripper_right_finger__vs__camera_mast_upper": 1
+    },
+    "unique_colliding_pairs": 18,
+    "unique_colliding_configurations": 53,
+    "counts_by_joint_configuration": {
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -69.99825383113267}": 1,
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -69.99825383113267}": 1,
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": 45.00010522957485, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -34.999126915566336}": 1,
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": 45.00010522957485, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -34.999126915566336}": 1,
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": 45.00010522957485, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -34.999126915566336}": 1,
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": 0.0}": 1,
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": 0.0}": 1,
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": 0.0}": 1,
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": 34.99912691556633}": 2,
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": 34.99912691556633}": 1,
+      "{\"base_joint\": -45.00010522957486, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": 34.99912691556633}": 2,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -69.99825383113267}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -69.99825383113267}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -69.99825383113267}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -69.99825383113267}": 4,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -69.99825383113267}": 4,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -69.99825383113267}": 4,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 0.0, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -69.99825383113267}": 4,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 0.0, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -69.99825383113267}": 4,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 0.0, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -69.99825383113267}": 4,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 45.00010522957485, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -69.99825383113267}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 45.00010522957485, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -69.99825383113267}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 45.00010522957485, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -69.99825383113267}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -69.99825383113267}": 8,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -69.99825383113267}": 7,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -69.99825383113267}": 8,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 0.0, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 0.0, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 0.0, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 45.00010522957485, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -34.999126915566336}": 5,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 45.00010522957485, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -34.999126915566336}": 5,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 45.00010522957485, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -34.999126915566336}": 5,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": -34.999126915566336}": 3,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": 0.0}": 1,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": 0.0}": 1,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": 0.0}": 1,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": 0.0}": 2,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": 0.0}": 2,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -45.00010522957486, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": 0.0}": 2,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": 34.99912691556633}": 4,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": 34.99912691556633}": 4,
+      "{\"base_joint\": 0.0, \"elbow_joint\": -90.00021045914971, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": 34.99912691556633}": 4,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 0.0, \"gripper_mimic_joint\": -0.0, \"shoulder_joint\": 69.99825383113267}": 5,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 22.50005261478743, \"gripper_mimic_joint\": -22.50005261478743, \"shoulder_joint\": 69.99825383113267}": 6,
+      "{\"base_joint\": 0.0, \"elbow_joint\": 90.00021045914971, \"gripper_joint\": 45.00010522957486, \"gripper_mimic_joint\": -45.00010522957486, \"shoulder_joint\": 69.99825383113267}": 6
+    },
+    "classification": "Unresolved surface intersection or containment; touching and coplanar cases are not reliably classified.",
+    "excluded_pairs": [
+      [
+        "base_housing",
+        "base_mount"
+      ],
+      [
+        "base_housing",
+        "base_servo_holder"
+      ],
+      [
+        "base_housing",
+        "camera_mast_lower"
+      ],
+      [
+        "base_housing",
+        "electronics_tray"
+      ],
+      [
+        "base_housing",
+        "shoulder_housing"
+      ],
+      [
+        "cable_holder",
+        "upper_arm"
+      ],
+      [
+        "camera_mast_lower",
+        "camera_mast_upper"
+      ],
+      [
+        "camera_mast_upper",
+        "camera_mount"
+      ],
+      [
+        "elbow_housing",
+        "forearm"
+      ],
+      [
+        "elbow_housing",
+        "upper_arm"
+      ],
+      [
+        "electronics_tray",
+        "esp32_case"
+      ],
+      [
+        "electronics_tray",
+        "raspberry_pi_case"
+      ],
+      [
+        "esp32_case",
+        "esp32_lid"
+      ],
+      [
+        "forearm",
+        "gripper_body"
+      ],
+      [
+        "forearm",
+        "upper_arm"
+      ],
+      [
+        "gripper_body",
+        "gripper_left_finger"
+      ],
+      [
+        "gripper_body",
+        "gripper_right_finger"
+      ],
+      [
+        "gripper_left_finger",
+        "gripper_right_finger"
+      ],
+      [
+        "protective_cover",
+        "shoulder_housing"
+      ],
+      [
+        "raspberry_pi_case",
+        "raspberry_pi_lid"
+      ],
+      [
+        "shoulder_housing",
+        "upper_arm"
+      ],
+      [
+        "spacer",
+        "upper_arm"
+      ]
+    ],
+    "exclusion_limitation": "Whole-pair exclusions are not evidence of clearance; mating regions and interference outside them are not checked."
+  },
+  "unexpected_collisions": [
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -61.4,
+        35.063,
+        343.604
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -61.4,
+        36.367,
+        342.691
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -61.4,
+        40.187,
+        340.016
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -61.4,
+        40.187,
+        340.016
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -61.4,
+        40.187,
+        340.016
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -61.4,
+        40.187,
+        340.016
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -61.4,
+        40.187,
+        340.016
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -61.4,
+        40.187,
+        340.016
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -51.0,
+        15.645,
+        306.853
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -61.4,
+        25.338,
+        335.391
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -51.0,
+        15.645,
+        306.853
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -51.0,
+        15.645,
+        306.853
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": -45.00010522957486,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -61.4,
+        37.111,
+        342.17
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        178.695
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        178.695
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        178.695
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -109.304,
+        -5.0,
+        156.755
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -112.411,
+        -9.0,
+        155.306
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -109.304,
+        -5.0,
+        156.755
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -112.411,
+        -9.0,
+        155.306
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -109.304,
+        -5.0,
+        156.755
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -112.411,
+        -9.0,
+        155.306
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        141.565
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -110.285,
+        -9.0,
+        157.265
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        141.565
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -110.285,
+        -9.0,
+        157.265
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        141.565
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 0.0,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -110.285,
+        -9.0,
+        157.265
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        139.62
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        139.62
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        139.62
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        178.694
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -115.039,
+        -9.0,
+        276.349
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        284.017
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -70.36,
+        8.738,
+        305.882
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -64.6,
+        14.452,
+        356.994
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -75.0,
+        -13.0,
+        326.56
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        178.694
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -115.039,
+        -9.0,
+        276.349
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        284.017
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -70.36,
+        8.738,
+        305.882
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -74.245,
+        -12.675,
+        327.024
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_lower",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        133.601
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -108.514,
+        -9.0,
+        168.123
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -116.0,
+        -9.0,
+        178.694
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -115.039,
+        -9.0,
+        276.349
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        284.017
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -70.36,
+        8.738,
+        305.882
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -81.529,
+        9.0,
+        312.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -81.529,
+        -9.0,
+        312.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -111.81,
+        -9.0,
+        217.033
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -110.734,
+        -9.0,
+        197.269
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -111.81,
+        -9.0,
+        217.033
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -110.734,
+        -9.0,
+        197.269
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -111.81,
+        -9.0,
+        217.033
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -110.734,
+        -9.0,
+        197.269
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -111.953,
+        -9.0,
+        219.675
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -112.093,
+        -9.0,
+        222.238
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -111.953,
+        -9.0,
+        219.675
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -112.093,
+        -9.0,
+        222.238
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -111.953,
+        -9.0,
+        219.675
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -112.093,
+        -9.0,
+        222.238
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 0.0,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 0.0,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -113.117,
+        -9.0,
+        241.042
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 0.0,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -113.374,
+        -9.0,
+        245.768
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 0.0,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 0.0,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -113.117,
+        -9.0,
+        241.042
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 0.0,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -113.374,
+        -9.0,
+        245.768
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 0.0,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 0.0,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -113.117,
+        -9.0,
+        241.042
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 0.0,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -113.374,
+        -9.0,
+        245.768
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -98.0,
+        -4.49,
+        258.419
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        251.395
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -54.177,
+        -12.581,
+        327.158
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -61.4,
+        10.79,
+        360.536
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -98.0,
+        -4.49,
+        258.419
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        251.395
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -54.177,
+        -12.581,
+        327.158
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -61.4,
+        10.79,
+        360.536
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -98.0,
+        -4.49,
+        258.419
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        251.395
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -54.177,
+        -12.581,
+        327.158
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 45.00010522957485,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -61.4,
+        10.79,
+        360.536
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -112.814,
+        -9.0,
+        235.487
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        242.808
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -112.814,
+        -9.0,
+        235.487
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        242.808
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "upper_arm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        219.452
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "elbow_housing",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -112.814,
+        -9.0,
+        235.487
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": -34.999126915566336,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -98.0,
+        -9.0,
+        242.808
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -113.332,
+        -9.0,
+        245.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -113.332,
+        -9.0,
+        245.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -113.332,
+        -9.0,
+        245.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -68.722,
+        -9.0,
+        307.508
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -51.0,
+        -15.0,
+        323.703
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -68.722,
+        -9.0,
+        307.508
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -51.0,
+        -15.0,
+        323.703
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -68.722,
+        -9.0,
+        307.508
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "forearm",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 0.0,
+        "elbow_joint": -45.00010522957486,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -51.0,
+        -15.0,
+        323.703
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -54.106,
+        -9.0,
+        311.684
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -51.0,
+        16.417,
+        306.457
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -61.4,
+        13.0,
+        332.96
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        -51.0,
+        -13.0,
+        326.56
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -54.106,
+        -9.0,
+        311.684
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -51.0,
+        16.417,
+        306.457
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -61.4,
+        3.947,
+        343.429
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        -51.0,
+        -14.449,
+        324.491
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mast_upper",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -54.106,
+        -9.0,
+        311.684
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -51.0,
+        16.417,
+        306.457
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -61.4,
+        -1.188,
+        343.429
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "camera_mount",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 34.99912691556633,
+        "elbow_joint": -90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        -51.0,
+        -14.046,
+        325.066
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "raspberry_pi_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        167.901,
+        8.1,
+        28.8
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "esp32_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        172.199,
+        22.0,
+        16.993
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "electronics_tray",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        206.0,
+        23.0,
+        -8.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "electronics_tray",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        206.0,
+        -23.0,
+        -8.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "raspberry_pi_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 0.0,
+        "gripper_mimic_joint": -0.0
+      },
+      "collision_location_mm": [
+        194.095,
+        -23.0,
+        -2.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "raspberry_pi_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        167.901,
+        8.1,
+        28.8
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "esp32_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        172.199,
+        22.0,
+        16.993
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "electronics_tray",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        206.0,
+        14.571,
+        -8.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "raspberry_pi_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        196.889,
+        7.373,
+        -2.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "electronics_tray",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        206.0,
+        -14.571,
+        -8.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "raspberry_pi_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 22.50005261478743,
+        "gripper_mimic_joint": -22.50005261478743
+      },
+      "collision_location_mm": [
+        194.527,
+        -18.532,
+        -2.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "raspberry_pi_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        167.901,
+        8.1,
+        28.8
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_body",
+      "component_b": "esp32_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        172.199,
+        22.0,
+        16.993
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "electronics_tray",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        206.0,
+        3.726,
+        -8.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_left_finger",
+      "component_b": "raspberry_pi_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        194.507,
+        -0.846,
+        -2.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "electronics_tray",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        206.0,
+        -3.726,
+        -8.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    },
+    {
+      "component_a": "gripper_right_finger",
+      "component_b": "raspberry_pi_case",
+      "joint_configuration_deg": {
+        "base_joint": 0.0,
+        "shoulder_joint": 69.99825383113267,
+        "elbow_joint": 90.00021045914971,
+        "gripper_joint": 45.00010522957486,
+        "gripper_mimic_joint": -45.00010522957486
+      },
+      "collision_location_mm": [
+        195.051,
+        1.033,
+        -2.0
+      ],
+      "validation_method": "moller_triangle_triangle_intersection",
+      "severity": "HIGH",
+      "status": "FAIL"
+    }
+  ],
+  "total_unexpected_collisions_found": 167,
+  "summary": {
+    "evaluated_poses": 375,
+    "collision_count": 167,
+    "limit_violation_count": 0,
+    "missing_stl_count": 0,
+    "invalid_stl_count": 0,
+    "full_range_collision_status": "FAIL"
+  }
+}

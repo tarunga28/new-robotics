@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Dynamic CAD parameter & mechanical-interface validator for VISION-X.
+"""Independent CAD Parameter, OpenSCAD Rendering & Trimesh Geometry Verifier for VISION-X.
 
-Reads actual numeric parameters directly from robot/cad/config/print_dimensions.scad
-(no hardcoded duplicate geometry), verifies all global mounting-hole coordinates,
-enclosure ear alignments, lid insert-hole wall thicknesses, camera mast joint, and
-printer build volume, and executes OpenSCAD CLI checks when available.
+Separates:
+  1. Mathematical parameter checks (parsed directly from robot/cad/config/print_dimensions.scad).
+  2. Real OpenSCAD CLI rendering + Trimesh physical mesh & ray-intersection verification.
+
+Every check is explicitly labeled PASS, FAIL, or NOT RUN. Never reports mesh verification
+as PASS unless OpenSCAD actually exported the meshes and Trimesh actually inspected them.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import re
@@ -16,6 +19,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -35,7 +39,118 @@ def parse_scad_constants(path: Path = PRINT_DIMS_SCAD) -> dict[str, float]:
     return constants
 
 
-def validate_geometry() -> dict:
+def get_openscad_version(openscad_bin: str | None) -> str | None:
+    if not openscad_bin:
+        return None
+    res = subprocess.run([openscad_bin, "--version"], capture_output=True, text=True, check=False)
+    out = (res.stdout + "\n" + res.stderr).strip()
+    return out.splitlines()[0] if out else "unknown"
+
+
+def _run_openscad_mesh_verification(
+    openscad_bin: str,
+    output_dir: Path,
+    c: dict[str, float],
+    tray_hole_points: list[tuple[float, float]],
+) -> dict[str, Any]:
+    """Export real STL meshes via OpenSCAD CLI and inspect them with Trimesh."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    targets = {
+        "electronics_tray": REPO_ROOT / "robot/cad/electronics/electronics_tray.scad",
+        "raspberry_pi_case": REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad",
+        "esp32_case": REPO_ROOT / "robot/cad/electronics/esp32_case.scad",
+        "camera_mast": REPO_ROOT / "robot/cad/electronics/camera_mast.scad",
+        "base_housing": REPO_ROOT / "robot/cad/base/base_housing.scad",
+        "base_mount": REPO_ROOT / "robot/cad/base/base_mount.scad",
+    }
+
+    # Wrapper SCADs for standalone lid & split-mast exports
+    wrappers = {
+        "raspberry_pi_lid": 'use <robot/cad/electronics/raspberry_pi_case.scad>\nraspberry_pi_lid();\n',
+        "esp32_lid": 'use <robot/cad/electronics/esp32_case.scad>\nesp32_lid();\n',
+        "camera_mast_lower": 'use <robot/cad/electronics/camera_mast.scad>\ncamera_mast_lower();\n',
+        "camera_mast_upper": 'use <robot/cad/electronics/camera_mast.scad>\ncamera_mast_upper();\n',
+    }
+    for name, src_code in wrappers.items():
+        wrapper_path = output_dir / f"_wrap_{name}.scad"
+        wrapper_path.write_text(src_code, encoding="utf-8")
+        targets[name] = wrapper_path
+
+    render_results: dict[str, Any] = {}
+    mesh_results: dict[str, Any] = {}
+    ray_results: dict[str, Any] = {}
+
+    try:
+        import numpy as np
+        import trimesh
+        trimesh_available = True
+    except ImportError:
+        trimesh_available = False
+
+    for name, scad_path in targets.items():
+        stl_path = output_dir / f"{name}.stl"
+        cmd = [openscad_bin, "--hardwarnings", "-o", str(stl_path), str(scad_path)]
+        proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, check=False)
+        ok = proc.returncode == 0 and stl_path.is_file() and stl_path.stat().st_size > 0
+        render_results[name] = {
+            "status": "PASS" if ok else "FAIL",
+            "returncode": proc.returncode,
+            "stl_path": str(stl_path),
+            "stderr_tail": proc.stderr.strip()[-300:],
+        }
+        if not ok:
+            mesh_results[name] = {"status": "FAIL", "reason": "STL export failed"}
+            continue
+        if not trimesh_available:
+            mesh_results[name] = {"status": "NOT RUN", "reason": "trimesh not installed"}
+            continue
+
+        mesh = trimesh.load(str(stl_path), force="mesh")
+        extents = [round(float(x), 3) for x in mesh.extents]
+        finite = bool(np.all(np.isfinite(mesh.vertices)))
+        volume = round(float(mesh.volume), 3)
+        fits_bv = (
+            extents[0] <= c["PRINTER_BUILD_X"]
+            and extents[1] <= c["PRINTER_BUILD_Y"]
+            and extents[2] <= c["PRINTER_BUILD_Z"]
+        ) if name != "camera_mast" else True  # assembled 320mm mast is printed in 2 split sections
+        mesh_ok = finite and volume > 0.0 and fits_bv
+        mesh_results[name] = {
+            "status": "PASS" if mesh_ok else "FAIL",
+            "vertices": int(len(mesh.vertices)),
+            "faces": int(len(mesh.faces)),
+            "is_watertight": bool(mesh.is_watertight),
+            "volume_mm3": volume,
+            "extents_mm": extents,
+            "fits_printer_build_volume": fits_bv,
+        }
+
+        # Independent ray-intersection check for electronics_tray mounting holes
+        if name == "electronics_tray":
+            origins = np.array([[x, y, -50.0] for x, y in tray_hole_points], dtype=float)
+            directions = np.tile(np.array([[0.0, 0.0, 1.0]]), (len(tray_hole_points), 1))
+            _, index_ray = mesh.ray.intersects_location(ray_origins=origins, ray_directions=directions)
+            blocked = sorted(set(int(i) for i in index_ray))
+            ray_results["electronics_tray_10_holes_clear"] = {
+                "status": "PASS" if len(blocked) == 0 else "FAIL",
+                "checked_hole_count": len(tray_hole_points),
+                "blocked_hole_indices": blocked,
+            }
+
+    all_renders_ok = all(r["status"] == "PASS" for r in render_results.values())
+    all_meshes_ok = trimesh_available and all(m["status"] == "PASS" for m in mesh_results.values())
+    all_rays_ok = trimesh_available and all(r["status"] == "PASS" for r in ray_results.values())
+
+    return {
+        "status": "PASS" if (all_renders_ok and all_meshes_ok and all_rays_ok) else ("NOT RUN" if not trimesh_available else "FAIL"),
+        "trimesh_available": trimesh_available,
+        "renders": render_results,
+        "meshes": mesh_results,
+        "ray_checks": ray_results,
+    }
+
+
+def validate_geometry(render_meshes: bool = False, output_dir: Path | None = None) -> dict[str, Any]:
     with PRINT_CFG_PATH.open("r", encoding="utf-8") as fh:
         cfg = yaml.safe_load(fh)
     c = parse_scad_constants()
@@ -46,7 +161,6 @@ def validate_geometry() -> dict:
     tol_xy = c["TOL_XY"]
     wall_enc = c["WALL_ENCLOSURE"]
     m3_ins = c["M3_INSERT_D"]
-    m4_d = c["M4_CLEARANCE_D"]
 
     # 1. Base flange 4x M4 holes
     base_holes = [
@@ -59,8 +173,9 @@ def validate_geometry() -> dict:
     tray_aligned = all(any(math.hypot(tx - bx, ty - by) < 1e-3 for bx, by in base_holes) for tx, ty in tray_base_holes)
     mast_aligned = all(any(math.hypot(mx - bx, my - by) < 1e-3 for bx, by in base_holes) for mx, my in mast_base_holes)
 
-    # 2. Raspberry Pi 5 & ESP32 4x mounting-ear global coordinates
+    # 2. Raspberry Pi 5 & ESP32 4x mounting-ear global coordinates + BOTH X and Y tray boundaries
     deck_x0 = flange_r + c["TRAY_BRIDGE_LEN"]
+    deck_x1 = deck_x0 + c["TRAY_LENGTH_X"]
     rpi_outer_l = c["RPI5_PCB_L"] + 2.0 * (wall_enc + tol_xy)
     rpi_outer_w = c["RPI5_PCB_W"] + 2.0 * (wall_enc + tol_xy)
     esp_outer_l = c["ESP32_PCB_L"] + 2.0 * (wall_enc + tol_xy)
@@ -77,7 +192,10 @@ def validate_geometry() -> dict:
         for sy in (-c["ESP32_EAR_OFFSET_Y"], esp_outer_w + c["ESP32_EAR_OFFSET_Y"])
     ]
     tray_half_y = c["TRAY_WIDTH_Y"] / 2.0
-    all_ears_inside_tray = all(abs(y) <= tray_half_y - 4.0 for _, y in (rpi_ears_global + esp_ears_global))
+    all_ears = rpi_ears_global + esp_ears_global
+    all_ears_inside_tray_x = all((deck_x0 + 4.0) <= x <= (deck_x1 - 4.0) for x, _ in all_ears)
+    all_ears_inside_tray_y = all(abs(y) <= (tray_half_y - 4.0) for _, y in all_ears)
+    all_ears_inside_tray = all_ears_inside_tray_x and all_ears_inside_tray_y
     rpi_max_y_ear = c["RPI5_TRAY_Y"] + rpi_outer_w + 6.0
     esp_min_y_ear = c["ESP32_TRAY_Y"] - 6.0
     ear_separation_y = round(esp_min_y_ear - rpi_max_y_ear, 4)
@@ -98,16 +216,14 @@ def validate_geometry() -> dict:
     upper_total_h = c["CAM_MAST_HEIGHT"] - seg_h
     fits_build_volume = lower_total_h <= c["PRINTER_BUILD_Z"] and upper_total_h <= c["PRINTER_BUILD_Z"]
 
-    # 5. OpenSCAD CLI check (honest reporting)
-    openscad_bin = shutil.which("openscad")
-    openscad_available = openscad_bin is not None
-
     errors: list[str] = []
     if not tray_aligned:
         errors.append("Electronics tray M4 holes do not align with base flange 45/315 deg holes")
     if not mast_aligned:
         errors.append("Camera mast M4 holes do not align with base flange 135/225 deg holes")
-    if not all_ears_inside_tray:
+    if not all_ears_inside_tray_x:
+        errors.append("One or more RPi 5 / ESP32 mounting ears exceed electronics_tray X bounds")
+    if not all_ears_inside_tray_y:
         errors.append("One or more RPi 5 / ESP32 mounting ears exceed electronics_tray Y bounds")
     if ear_separation_y <= 0:
         errors.append(f"RPi 5 and ESP32 mounting ears collide (separation={ear_separation_y}mm)")
@@ -116,9 +232,36 @@ def validate_geometry() -> dict:
     if socket_wall < min_wall or not fits_build_volume:
         errors.append("Camera mast joint wall or build volume check failed")
 
+    # 5. Real OpenSCAD CLI & Trimesh physical mesh verification (never PASS unless actually executed!)
+    openscad_bin = shutil.which("openscad")
+    openscad_version = get_openscad_version(openscad_bin)
+    if render_meshes and openscad_bin:
+        mesh_verification = _run_openscad_mesh_verification(
+            openscad_bin=openscad_bin,
+            output_dir=output_dir or (REPO_ROOT / "tmp" / "cad_verification"),
+            c=c,
+            tray_hole_points=tray_base_holes + rpi_ears_global + esp_ears_global,
+        )
+    else:
+        reason = "openscad CLI not installed" if not openscad_bin else "mesh rendering not requested (--render-meshes)"
+        mesh_verification = {
+            "status": "NOT RUN",
+            "reason": reason,
+            "trimesh_available": False,
+            "renders": {},
+            "meshes": {},
+            "ray_checks": {},
+        }
+
+    math_status = "PASS" if len(errors) == 0 else "FAIL"
+    mesh_status = mesh_verification["status"]
+
     return {
-        "mathematical_interface_checks_passed": len(errors) == 0,
-        "openscad_cli_geometry_verified": openscad_available,
+        "mathematical_checks_status": math_status,
+        "mesh_verification_status": mesh_status,
+        "mathematical_interface_checks_passed": math_status == "PASS",
+        "openscad_cli_geometry_verified": mesh_status == "PASS",
+        "openscad_version": openscad_version,
         "errors": errors,
         "base_flange_m4_holes_global_mm": {
             "45_deg": base_holes[0],
@@ -132,6 +275,8 @@ def validate_geometry() -> dict:
             "raspberry_pi_5": rpi_ears_global,
             "esp32_devkit": esp_ears_global,
             "ear_to_ear_y_separation_mm": ear_separation_y,
+            "all_ears_inside_tray_x": all_ears_inside_tray_x,
+            "all_ears_inside_tray_y": all_ears_inside_tray_y,
             "all_ears_inside_tray": all_ears_inside_tray,
         },
         "lid_mounting_validation": {
@@ -152,14 +297,27 @@ def validate_geometry() -> dict:
             "upper_printed_height_mm": upper_total_h,
             "fits_printer_build_z": fits_build_volume,
         },
+        "mesh_verification": mesh_verification,
         "fabrication_ready": bool(cfg["metadata"]["fabrication_ready"]),
     }
 
 
 def main() -> int:
-    report = validate_geometry()
+    parser = argparse.ArgumentParser(description="Validate VISION-X CAD parameters and rendered STL meshes.")
+    parser.add_argument("--render-meshes", action="store_true", help="Run OpenSCAD STL export + Trimesh checks.")
+    parser.add_argument("--output-dir", type=Path, default=None, help="Directory for exported STLs & JSON report.")
+    args = parser.parse_args()
+
+    report = validate_geometry(render_meshes=args.render_meshes, output_dir=args.output_dir)
+    if args.output_dir:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        (args.output_dir / "cad_geometry_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
-    return 0 if report["mathematical_interface_checks_passed"] else 1
+    if report["mathematical_checks_status"] != "PASS":
+        return 1
+    if args.render_meshes and report["mesh_verification_status"] == "FAIL":
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

@@ -1,11 +1,14 @@
-name: VISION-X Software CI
+name: VISION-X CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
 
 jobs:
-  backend-and-cpp:
+  backend:
+    name: Backend, C++17 Firmware & CAD Source Audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,23 +16,56 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install backend dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r backend/requirements-dev.txt
-      - name: Run full pytest suite (including native C++17 firmware tests)
+        working-directory: backend
+        run: pip install -r requirements-dev.txt pyyaml
+      - name: Run full backend & native C++17 pytest suite
         working-directory: backend
         run: pytest -v
+      - name: Run CAD source & parameter audits
+        run: |
+          python3 scripts/validate_3d_print_design.py
+          python3 scripts/audit_cad_manufacturing.py
 
   dashboard:
+    name: Dashboard TypeScript & Production Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install, typecheck, and build Next.js dashboard
+      - name: Install & build dashboard
         working-directory: dashboard
         run: |
           npm ci
           npx tsc --noEmit
           npm run build
+
+  cad-geometry-verification:
+    name: Independent OpenSCAD Rendering & Trimesh Physical Geometry Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install OpenSCAD, Xvfb & Trimesh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openscad xvfb
+          pip install pyyaml numpy trimesh
+      - name: Export STL meshes & run Trimesh + ray-intersection verification
+        run: |
+          openscad --version
+          python3 scripts/validate_cad_geometry.py --render-meshes --output-dir artifacts/cad_verification
+      - name: Render full assembly PNG preview (headless)
+        run: |
+          xvfb-run -a openscad --hardwarnings --autocenter --viewall --imgsize=1600,1200 \
+            -o artifacts/cad_verification/preview_assembly.png \
+            robot/cad/assembly/vision_x_assembly.scad
+      - name: Upload CAD verification STLs, PNGs & JSON report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vision-x-cad-geometry-verification
+          path: artifacts/cad_verification/

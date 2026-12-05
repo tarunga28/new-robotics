@@ -49,11 +49,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install OpenSCAD, Xvfb, libspatialindex, SciPy, rtree & Trimesh
+      - name: Install OpenSCAD, Xvfb, libspatialindex, SciPy, rtree, Pillow & Trimesh
         run: |
           sudo apt-get update
           sudo apt-get install -y openscad xvfb libspatialindex-dev
-          pip install "pyyaml>=6.0" "numpy>=1.26,<3.0" "scipy>=1.11,<2.0" "rtree>=1.2.0" "trimesh>=4.0.0"
+          pip install "pyyaml>=6.0" "numpy>=1.26,<3.0" "scipy>=1.11,<2.0" "rtree>=1.2.0" "trimesh>=4.0.0" "pillow>=10.0.0"
       - name: Verify CAD Python dependencies & SciPy graph-engine smoke test
         run: |
           python3 - <<'PY'
@@ -71,13 +71,50 @@ jobs:
         run: |
           openscad --version
           python3 scripts/validate_cad_geometry.py --render-meshes --output-dir artifacts/cad_verification
-      - name: Render full assembly PNG preview (headless)
+      - name: Render full assembly PNG preview (headless, --hardwarnings, temp SCAD without $vp*)
         if: always()
         run: |
           mkdir -p artifacts/cad_verification
-          xvfb-run -a openscad --hardwarnings --autocenter --viewall --imgsize=1600,1200 \
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src = Path("robot/cad/assembly/vision_x_assembly.scad").read_text(encoding="utf-8")
+          # Strip only $vpt/$vpr/$vpd assignments (including multiline $vpr ternary) so --hardwarnings
+          # does not trigger "Viewall and autocenter disabled in favor of $vp*" in OpenSCAD 2021.01.
+          cleaned = re.sub(r"^\$vp[trd]\s*=[^;]+;\s*$", "", src, flags=re.MULTILINE)
+          Path("robot/cad/assembly/_ci_preview_assembly.scad").write_text(cleaned, encoding="utf-8")
+          PY
+          xvfb-run -a openscad --hardwarnings --camera=35,0,165,62,0,38,1280 --imgsize=1600,1200 \
             -o artifacts/cad_verification/preview_assembly.png \
-            robot/cad/assembly/vision_x_assembly.scad
+            robot/cad/assembly/_ci_preview_assembly.scad
+          rm -f robot/cad/assembly/_ci_preview_assembly.scad
+          python3 - <<'PY'
+          import struct
+          import numpy as np
+          from PIL import Image
+          from pathlib import Path
+          png = Path("artifacts/cad_verification/preview_assembly.png")
+          assert png.is_file() and png.stat().st_size > 0, "preview_assembly.png missing or empty"
+          data = png.read_bytes()
+          assert data[:8] == b"\x89PNG\r\n\x1a\n", "Invalid PNG header"
+          w, h = struct.unpack(">II", data[16:24])
+          assert (w, h) == (1600, 1200), f"Expected 1600x1200 PNG, got {w}x{h}"
+          arr = np.asarray(Image.open(png).convert("RGB"))
+          bg = arr[0, 0]
+          fg = np.any(np.abs(arr.astype(int) - bg.astype(int)) > 8, axis=2)
+          fg_ratio = float(fg.mean())
+          assert fg_ratio > 0.02, f"Rendered robot too small or blank (fg_ratio={fg_ratio:.4f})"
+          margin = 15
+          assert not fg[:margin, :].any(), "Robot cropped at TOP edge of preview_assembly.png"
+          assert not fg[-margin:, :].any(), "Robot cropped at BOTTOM edge of preview_assembly.png"
+          assert not fg[:, :margin].any(), "Robot cropped at LEFT edge of preview_assembly.png"
+          assert not fg[:, -margin:].any(), "Robot cropped at RIGHT edge of preview_assembly.png"
+          print(f"preview_assembly.png verified: {w}x{h}, {png.stat().st_size} bytes, fg_ratio={fg_ratio:.4f}, 15px border clear on all 4 edges")
+          PY
+      - name: Verify required CI artifact files exist
+        if: always()
+        run: |
+          ls -la artifacts/cad_verification/
       - name: Upload CAD verification STLs, PNGs & JSON report
         if: always()
         uses: actions/upload-artifact@v4

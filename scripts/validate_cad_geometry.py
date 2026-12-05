@@ -107,11 +107,19 @@ def inspect_loaded_mesh(name: str, mesh: Any, c: dict[str, float]) -> dict[str, 
         bodies = len(components)
         expected_single = name not in INTENTIONAL_MULTI_BODY_TARGETS
         body_count_ok = (bodies == 1) if expected_single else (bodies >= 1)
-        fits_bv = (
-            extents[0] <= c["PRINTER_BUILD_X"]
-            and extents[1] <= c["PRINTER_BUILD_Y"]
-            and extents[2] <= c["PRINTER_BUILD_Z"]
-        ) if name != "camera_mast" else True
+        is_assembled_split = name in INTENTIONAL_MULTI_BODY_TARGETS
+        if is_assembled_split:
+            fits_bv_raw: bool | None = None
+            build_volume_status = "NOT_APPLICABLE_SPLIT_INTO_SEGMENTS"
+            fits_bv_pass = True
+        else:
+            fits_bv_raw = (
+                extents[0] <= c["PRINTER_BUILD_X"]
+                and extents[1] <= c["PRINTER_BUILD_Y"]
+                and extents[2] <= c["PRINTER_BUILD_Z"]
+            )
+            build_volume_status = "PASS" if fits_bv_raw else "FAIL"
+            fits_bv_pass = fits_bv_raw
 
         failure_category: str | None = None
         if volume <= 0.0:
@@ -120,7 +128,7 @@ def inspect_loaded_mesh(name: str, mesh: Any, c: dict[str, float]) -> dict[str, 
             failure_category = "non_watertight_geometry"
         elif not body_count_ok:
             failure_category = "disconnected_components"
-        elif not fits_bv:
+        elif not fits_bv_pass:
             failure_category = "build_volume_failure"
 
         return {
@@ -131,9 +139,11 @@ def inspect_loaded_mesh(name: str, mesh: Any, c: dict[str, float]) -> dict[str, 
             "is_watertight": watertight,
             "connected_components": bodies,
             "intentional_multi_body": not expected_single,
+            "single_part_printable": not is_assembled_split,
             "volume_mm3": volume,
             "extents_mm": extents,
-            "fits_printer_build_volume": fits_bv,
+            "fits_printer_build_volume": fits_bv_raw,
+            "build_volume_status": build_volume_status,
         }
     except Exception as exc:  # noqa: BLE001
         return {

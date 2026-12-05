@@ -241,8 +241,11 @@ def test_crash_resistant_mesh_inspection_and_all_ten_targets(tmp_path: Path) -> 
     # Unexpected 2 bodies fails for single-body target, but passes for intentional multi-body camera_mast
     disc = geom_val.inspect_loaded_mesh("electronics_tray", _FakeMesh(True, 100.0, 2), c)
     assert disc["status"] == "FAIL" and disc["failure_category"] == "disconnected_components"
-    multi_ok = geom_val.inspect_loaded_mesh("camera_mast", _FakeMesh(True, 100.0, 2), c)
+    multi_ok = geom_val.inspect_loaded_mesh("camera_mast", _FakeMesh(True, 100.0, 2, extents=(180.0, 110.0, 320.0)), c)
     assert multi_ok["status"] == "PASS" and multi_ok["intentional_multi_body"] is True
+    assert multi_ok["single_part_printable"] is False
+    assert multi_ok["fits_printer_build_volume"] is None
+    assert multi_ok["build_volume_status"] == "NOT_APPLICABLE_SPLIT_INTO_SEGMENTS"
 
     # Missing graph backend is caught cleanly without crashing
     no_graph = geom_val.inspect_loaded_mesh("electronics_tray", _FakeMesh(True, 100.0, 1, fail_split=True), c)
@@ -252,6 +255,45 @@ def test_crash_resistant_mesh_inspection_and_all_ten_targets(tmp_path: Path) -> 
     report = geom_val.validate_geometry(render_meshes=False, output_dir=tmp_path)
     assert set(report["mesh_verification"]["renders"].keys()) == set(geom_val.EXPECTED_STL_TARGETS)
     assert set(report["mesh_verification"]["meshes"].keys()) == set(geom_val.EXPECTED_STL_TARGETS)
+
+
+def test_raspberry_pi_case_standoffs_fused_single_component(tmp_path: Path) -> None:
+    import shutil
+    import validate_cad_geometry as geom_val
+
+    c = geom_val.parse_scad_constants()
+    assert c["CAD_FUSE_EPSILON"] == 0.2
+    # Verify RPi 5 standoff bore geometry: floor below bore = WALL_ENCLOSURE (2.8mm), bore depth = RPI5_STANDOFF_H (5.0mm)
+    assert c["WALL_ENCLOSURE"] >= c["MIN_WALL"]
+    assert c["RPI5_STANDOFF_H"] == 5.0
+    assert c["RPI5_HOLE_D"] == 2.75
+    rpi_txt = (REPO_ROOT / "robot" / "cad" / "electronics" / "raspberry_pi_case.scad").read_text(encoding="utf-8")
+    assert "WALL_ENCLOSURE - CAD_FUSE_EPSILON" in rpi_txt
+    assert "RPI5_STANDOFF_H + CAD_FUSE_EPSILON" in rpi_txt
+    assert "translate([0, 0, CAD_FUSE_EPSILON])" in rpi_txt
+    # Equivalent ESP32 standoff fusion check
+    esp_txt = (REPO_ROOT / "robot" / "cad" / "electronics" / "esp32_case.scad").read_text(encoding="utf-8")
+    assert "WALL_ENCLOSURE - CAD_FUSE_EPSILON" in esp_txt
+    assert "ESP32_STANDOFF_H + CAD_FUSE_EPSILON" in esp_txt
+
+    openscad_bin = shutil.which("openscad")
+    if openscad_bin is not None:
+        import numpy as np
+        import trimesh
+
+        stl_path = tmp_path / "raspberry_pi_case.stl"
+        proc = subprocess.run(
+            [openscad_bin, "--hardwarnings", "-o", str(stl_path), str(REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad")],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+        mesh = trimesh.load(str(stl_path), force="mesh")
+        assert mesh.is_watertight
+        assert mesh.volume > 0.0
+        parts = mesh.split(only_watertight=False, engine="scipy")
+        assert len(parts) == 1, f"Expected 1 fused component, got {len(parts)}"
 
 
 def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:

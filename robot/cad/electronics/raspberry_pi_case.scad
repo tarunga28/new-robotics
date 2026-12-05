@@ -77,13 +77,13 @@ module raspberry_pi_case(show_lid = false, lid_lift_z = 0) {
                     cylinder(d = M3_INSERT_D, h = 7.0);
             }
     }
-    // 4x Internal PCB standoffs
+    // 4x Internal PCB standoffs fused into floor by CAD_FUSE_EPSILON (0.2mm) -> 1 connected body
     for (dx = [3.5, 3.5 + RPI5_HOLE_X], dy = [3.5, 3.5 + RPI5_HOLE_Y]) {
-        translate([WALL_ENCLOSURE + TOL_XY + dx, WALL_ENCLOSURE + TOL_XY + dy, WALL_ENCLOSURE])
+        translate([WALL_ENCLOSURE + TOL_XY + dx, WALL_ENCLOSURE + TOL_XY + dy, WALL_ENCLOSURE - CAD_FUSE_EPSILON])
             difference() {
-                cylinder(d = 6.0, h = RPI5_STANDOFF_H);
-                translate([0, 0, -0.5])
-                    cylinder(d = RPI5_HOLE_D, h = RPI5_STANDOFF_H + 1);
+                cylinder(d = 6.0, h = RPI5_STANDOFF_H + CAD_FUSE_EPSILON);
+                translate([0, 0, CAD_FUSE_EPSILON])
+                    cylinder(d = RPI5_HOLE_D, h = RPI5_STANDOFF_H + 1.0);
             }
     }
     if (show_lid) {

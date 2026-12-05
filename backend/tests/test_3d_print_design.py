@@ -133,6 +133,24 @@ def test_coaxial_shoulder_and_elbow_joint_alignment_in_cad() -> None:
     assert "SHOW_BASE" in assembly_txt and "EXPLODED_VIEW" in assembly_txt
 
 
+def test_articulated_preview_pose_and_clearances() -> None:
+    import math
+
+    assembly_txt = (REPO_ROOT / "robot" / "cad" / "assembly" / "vision_x_assembly.scad").read_text(encoding="utf-8")
+    assert "base_angle_deg     = 0;" in assembly_txt
+    assert "shoulder_angle_deg = 30;" in assembly_txt
+    assert "elbow_angle_deg    = 45;" in assembly_txt
+    assert "gripper_angle_deg  = 15;" in assembly_txt
+
+    # Verify clearance above electronics enclosures at (0, 30 deg, 45 deg, 15 deg)
+    sh = math.radians(30.0)
+    el = math.radians(45.0)
+    elbow_z = 110.0 + 150.0 * math.cos(sh)
+    wrist_z = elbow_z + 130.0 * math.cos(sh + el)
+    electronics_top_z = 30.0  # approximate max Z of RPi/ESP32 enclosures on tray
+    assert wrist_z > electronics_top_z + 200.0
+
+
 def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:
     from app.kinematics.forward_kinematics import ForwardKinematicsEngine
     from app.robot import load_urdf

@@ -34,17 +34,19 @@ EXPLODED_VIEW           = false;
 
 // --- View Presets: "isometric" (default), "front", "side", "top" ---
 VIEW_PRESET = "isometric";
-$vpt = [20, 0, 175];
+$vpt = [60, 0, 170];
 $vpr = (VIEW_PRESET == "front") ? [90, 0, 0] :
        (VIEW_PRESET == "side")  ? [90, 0, 90] :
        (VIEW_PRESET == "top")   ? [0, 0, 0] :
                                   [65, 0, 35];
-$vpd = 900;
+$vpd = 920;
 
-// --- Configurable Preview Joint Angles (degrees) ---
+// --- Preview-Only Articulated Display Pose (degrees) ---
+// NOTE: Visual demonstration pose ONLY; separate from URDF zero-pose, servo calibration,
+// and physical motor commands. All angles lie well within canonical URDF joint limits.
 base_angle_deg     = 0;
-shoulder_angle_deg = 0;
-elbow_angle_deg    = 0;
+shoulder_angle_deg = 30;
+elbow_angle_deg    = 45;
 gripper_angle_deg  = 15;
 
 // Optional exploded offset (0 when EXPLODED_VIEW == false)
@@ -137,7 +139,7 @@ module vision_x_assembly() {
             translate([0, 0, TURRET_HEIGHT + exp_z])
                 rotate([0, shoulder_angle_deg, 0]) {
                     if (SHOW_ARM) {
-                        color([0.25, 0.30, 0.38]) upper_arm();
+                        color([0.30, 0.38, 0.50]) upper_arm();
                     }
                     if (SHOW_ACCESSORIES) {
                         translate([UPPER_ARM_W / 2, -7, UPPER_ARM_LEN / 2])
@@ -150,24 +152,24 @@ module vision_x_assembly() {
                     translate([0, 0, UPPER_ARM_LEN + exp_z])
                         rotate([0, elbow_angle_deg, 0]) {
                             if (SHOW_ARM) {
-                                color([0.18, 0.24, 0.32]) elbow_housing();
-                                color([0.25, 0.30, 0.38]) forearm();
+                                color([0.14, 0.56, 0.78]) elbow_housing();
+                                color([0.46, 0.52, 0.60]) forearm();
                             }
 
                             // Fixed wrist mount (gripper_mount_joint at Z = 260 + 130 = 390mm)
                             translate([0, 0, FOREARM_LEN + exp_z]) {
                                 if (SHOW_GRIPPER) {
-                                    color([0.12, 0.15, 0.20]) gripper_body();
+                                    color([0.18, 0.22, 0.28]) gripper_body();
 
                                     // M4: Gripper left finger (+X rotation)
                                     translate([0, GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z])
                                         rotate([gripper_angle_deg, 0, 0])
-                                            color([0.65, 0.70, 0.76]) gripper_left_finger();
+                                            color([0.92, 0.62, 0.14]) gripper_left_finger();
 
                                     // Coupled mimic right finger (-X rotation, NOT a 5th motor)
                                     translate([0, -GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z])
                                         rotate([-gripper_angle_deg, 0, 0])
-                                            color([0.65, 0.70, 0.76]) gripper_right_finger();
+                                            color([0.92, 0.62, 0.14]) gripper_right_finger();
                                 }
                             }
                         }

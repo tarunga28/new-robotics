@@ -9,9 +9,12 @@ module upper_arm() {
         // Hollow internal channel (cable routing & optional metal reinforcement rod)
         translate([-(UPPER_ARM_W - 2 * WALL_STRUCTURAL) / 2, -(UPPER_ARM_D - 2 * WALL_STRUCTURAL) / 2, JOINT_CLEVIS_MARGIN + 4])
             cube([UPPER_ARM_W - 2 * WALL_STRUCTURAL, UPPER_ARM_D - 2 * WALL_STRUCTURAL, UPPER_ARM_LEN - 2 * (JOINT_CLEVIS_MARGIN + 4)]);
-        // Side cable-routing access slot connecting internal channel to exterior (1 connected shell)
-        translate([-UPPER_ARM_W / 2 - 1, -6, JOINT_CLEVIS_MARGIN + 10])
-            cube([WALL_STRUCTURAL + 2, 12, UPPER_ARM_LEN - 2 * (JOINT_CLEVIS_MARGIN + 10)]);
+        // Two compact Ø8mm cable-routing ports near ends (preserves closed-tube torsional section & 1 connected shell)
+        for (pz = [JOINT_CLEVIS_MARGIN + 14, UPPER_ARM_LEN - JOINT_CLEVIS_MARGIN - 14]) {
+            translate([-UPPER_ARM_W / 2 - 1, 0, pz])
+                rotate([0, 90, 0])
+                    cylinder(d = 8.0, h = WALL_STRUCTURAL + 2);
+        }
         // Coaxial shoulder pivot bore (Y axis at local z = 0)
         translate([0, UPPER_ARM_D / 2 + 1, 0])
             rotate([90, 0, 0])

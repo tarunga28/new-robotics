@@ -59,6 +59,169 @@ EXPECTED_STL_TARGETS = (
 
 INTENTIONAL_MULTI_BODY_TARGETS = frozenset({"camera_mast"})
 
+# Explicit print orientation & Euler rotation [rx, ry, rz] (degrees) for every CAD target.
+# Rotations preserve intended layer orientation and mechanical printing requirements;
+# dimensions are NEVER arbitrarily sorted to force a fit.
+TARGET_PRINT_ORIENTATIONS: dict[str, dict[str, Any]] = {
+    "base_housing": {
+        "intended_print_orientation": "flat_bottom_down",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "base_mount": {
+        "intended_print_orientation": "flat_bottom_down",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "base_servo_holder": {
+        "intended_print_orientation": "flat_bottom_down",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "shoulder_housing": {
+        "intended_print_orientation": "flat_base_down",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "upper_arm": {
+        "intended_print_orientation": "flat_side_down_for_layer_strength",
+        "rotation_deg": [0, 90, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "elbow_housing": {
+        "intended_print_orientation": "flat_servo_side_down",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "forearm": {
+        "intended_print_orientation": "flat_side_down_for_layer_strength",
+        "rotation_deg": [0, 90, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "gripper_body": {
+        "intended_print_orientation": "flat_bottom_down",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_ENCLOSURE",
+    },
+    "gripper_left_finger": {
+        "intended_print_orientation": "flat_side_down",
+        "rotation_deg": [0, 90, 0],
+        "printable": True,
+        "min_wall_key": None,
+    },
+    "gripper_right_finger": {
+        "intended_print_orientation": "flat_side_down",
+        "rotation_deg": [0, 90, 0],
+        "printable": True,
+        "min_wall_key": None,
+    },
+    "raspberry_pi_case": {
+        "intended_print_orientation": "flat_bottom_down_separate_lid",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_ENCLOSURE",
+    },
+    "raspberry_pi_lid": {
+        "intended_print_orientation": "top_face_down_on_bed",
+        "rotation_deg": [180, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_ENCLOSURE",
+    },
+    "esp32_case": {
+        "intended_print_orientation": "flat_bottom_down_separate_lid",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_ENCLOSURE",
+    },
+    "esp32_lid": {
+        "intended_print_orientation": "top_face_down_on_bed",
+        "rotation_deg": [180, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_ENCLOSURE",
+    },
+    "camera_mount": {
+        "intended_print_orientation": "flat_back_down",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "electronics_tray": {
+        "intended_print_orientation": "flat_bottom_down",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "camera_mast": {
+        "intended_print_orientation": "assembled_non_printable_reference",
+        "rotation_deg": None,
+        "printable": False,
+        "min_wall_key": None,
+    },
+    "camera_mast_lower": {
+        "intended_print_orientation": "flat_base_down_upright",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "camera_mast_upper": {
+        "intended_print_orientation": "socket_face_down_upright",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_STRUCTURAL",
+    },
+    "cable_holder": {
+        "intended_print_orientation": "flat_bottom_down",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": None,
+    },
+    "protective_cover": {
+        "intended_print_orientation": "flat_top_down",
+        "rotation_deg": [180, 0, 0],
+        "printable": True,
+        "min_wall_key": "WALL_ENCLOSURE",
+    },
+    "spacer": {
+        "intended_print_orientation": "flat_bottom_down",
+        "rotation_deg": [0, 0, 0],
+        "printable": True,
+        "min_wall_key": None,
+    },
+}
+
+
+def transform_extents_by_rotation(
+    extents_mm: list[float] | tuple[float, float, float],
+    rotation_deg: list[float] | tuple[float, float, float],
+) -> list[float]:
+    """Rotate an axis-aligned bounding box by explicit [rx, ry, rz] degrees (XYZ order)."""
+    import numpy as np
+
+    rx, ry, rz = (math.radians(float(a)) for a in rotation_deg)
+    cx, sx = math.cos(rx), math.sin(rx)
+    cy, sy = math.cos(ry), math.sin(ry)
+    cz, sz = math.cos(rz), math.sin(rz)
+    Rx = np.array([[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]])
+    Ry = np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]])
+    Rz = np.array([[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]])
+    R = Rz @ Ry @ Rx
+    ex, ey, ez = (float(v) for v in extents_mm)
+    corners = np.array(
+        [[x, y, z] for x in (0.0, ex) for y in (0.0, ey) for z in (0.0, ez)],
+        dtype=float,
+    )
+    rotated = corners @ R.T
+    span = rotated.max(axis=0) - rotated.min(axis=0)
+    return [round(float(v), 3) for v in span]
+
 
 def parse_scad_constants(path: Path = PRINT_DIMS_SCAD) -> dict[str, float]:
     """Parse numeric top-level constants directly from print_dimensions.scad."""
@@ -117,48 +280,94 @@ def inspect_loaded_mesh(name: str, mesh: Any, c: dict[str, float]) -> dict[str, 
             }
         extents = [round(float(x), 3) for x in mesh.extents]
         volume = round(float(mesh.volume), 3)
+        positive_volume = volume > 0.0
         watertight = bool(mesh.is_watertight)
         components = split_mesh_components(mesh)
         bodies = len(components)
         expected_single = name not in INTENTIONAL_MULTI_BODY_TARGETS
         body_count_ok = (bodies == 1) if expected_single else (bodies >= 1)
-        is_assembled_split = name in INTENTIONAL_MULTI_BODY_TARGETS
+
+        orient_spec = TARGET_PRINT_ORIENTATIONS.get(name)
+        if orient_spec is None:
+            intended_orientation = "UNCONFIGURED_ORIENTATION"
+            rotation_deg: list[float] | None = None
+            is_assembled_split = name in INTENTIONAL_MULTI_BODY_TARGETS
+            min_wall_mm: float | None = None
+        else:
+            intended_orientation = str(orient_spec["intended_print_orientation"])
+            rotation_deg = orient_spec["rotation_deg"]
+            is_assembled_split = not bool(orient_spec["printable"])
+            min_wall_key = orient_spec.get("min_wall_key")
+            min_wall_mm = round(float(c[min_wall_key]), 3) if min_wall_key and min_wall_key in c else None
+
+        build_vol = [
+            round(float(c["PRINTER_BUILD_X"]), 3),
+            round(float(c["PRINTER_BUILD_Y"]), 3),
+            round(float(c["PRINTER_BUILD_Z"]), 3),
+        ]
+
         if is_assembled_split:
+            transformed_extents: list[float] | None = None
             fits_bv_raw: bool | None = None
             build_volume_status = "NOT_APPLICABLE_SPLIT_INTO_SEGMENTS"
             fits_bv_pass = True
+        elif rotation_deg is None:
+            transformed_extents = None
+            fits_bv_raw = False
+            build_volume_status = "FAIL"
+            fits_bv_pass = False
         else:
+            transformed_extents = transform_extents_by_rotation(extents, rotation_deg)
             fits_bv_raw = (
-                extents[0] <= c["PRINTER_BUILD_X"]
-                and extents[1] <= c["PRINTER_BUILD_Y"]
-                and extents[2] <= c["PRINTER_BUILD_Z"]
+                transformed_extents[0] <= build_vol[0]
+                and transformed_extents[1] <= build_vol[1]
+                and transformed_extents[2] <= build_vol[2]
             )
             build_volume_status = "PASS" if fits_bv_raw else "FAIL"
             fits_bv_pass = fits_bv_raw
 
+        failure_details: list[str] = []
         failure_category: str | None = None
-        if volume <= 0.0:
+        if not positive_volume:
             failure_category = "invalid_geometry"
-        elif not watertight:
-            failure_category = "non_watertight_geometry"
-        elif not body_count_ok:
-            failure_category = "disconnected_components"
-        elif not fits_bv_pass:
-            failure_category = "build_volume_failure"
+            failure_details.append(f"Non-positive volume: {volume} mm^3")
+        if not watertight:
+            if failure_category is None:
+                failure_category = "non_watertight_geometry"
+            failure_details.append("Mesh is not watertight")
+        if not body_count_ok:
+            if failure_category is None:
+                failure_category = "disconnected_components"
+            failure_details.append(f"Expected 1 connected body, found {bodies}")
+        if not fits_bv_pass:
+            if failure_category is None:
+                failure_category = "build_volume_failure"
+            failure_details.append(
+                f"Transformed extents {transformed_extents} mm exceed configured build volume {build_vol} mm "
+                f"under orientation '{intended_orientation}' (rotation {rotation_deg} deg)"
+            )
 
         return {
             "status": "PASS" if failure_category is None else "FAIL",
             "failure_category": failure_category,
+            "failure_details": failure_details,
             "vertices": int(len(mesh.vertices)),
             "faces": int(len(mesh.faces)),
             "is_watertight": watertight,
             "connected_components": bodies,
             "intentional_multi_body": not expected_single,
             "single_part_printable": not is_assembled_split,
+            "positive_volume": positive_volume,
             "volume_mm3": volume,
+            "original_extents_mm": extents,
             "extents_mm": extents,
+            "intended_print_orientation": intended_orientation,
+            "orientation_transform_deg": rotation_deg,
+            "transformed_extents_mm": transformed_extents,
+            "configured_build_volume_mm": build_vol,
             "fits_printer_build_volume": fits_bv_raw,
             "build_volume_status": build_volume_status,
+            "min_wall_thickness_mm": min_wall_mm,
         }
     except Exception as exc:  # noqa: BLE001
         return {
@@ -293,7 +502,6 @@ def _run_openscad_mesh_verification(
         mesh_res = inspect_loaded_mesh(name, mesh, c)
         mesh_res["source_scad"] = str(scad_path.relative_to(REPO_ROOT)) if scad_path.is_relative_to(REPO_ROOT) else str(scad_path)
         mesh_res["stl_filename"] = stl_path.name
-        mesh_res["intended_print_orientation"] = orientations.get(name, "split_or_subcomponent")
         mesh_results[name] = mesh_res
 
         if name == "electronics_tray":

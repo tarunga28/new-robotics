@@ -213,7 +213,8 @@ def test_crash_resistant_mesh_inspection_and_all_ten_targets(tmp_path: Path) -> 
     import validate_cad_geometry as geom_val
 
     c = geom_val.parse_scad_constants()
-    assert len(geom_val.EXPECTED_STL_TARGETS) == 10
+    assert len(geom_val.EXPECTED_STL_TARGETS) == 22
+    assert len(geom_val.NEW_12_STL_TARGETS) == 12
 
     class _FakeMesh:
         def __init__(self, watertight: bool, volume: float, bodies: int, extents=(20.0, 20.0, 20.0), fail_split=False):

@@ -29,6 +29,21 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PRINT_CFG_PATH = REPO_ROOT / "robot" / "config" / "3d_printing.yaml"
 PRINT_DIMS_SCAD = REPO_ROOT / "robot" / "cad" / "config" / "print_dimensions.scad"
 
+NEW_12_STL_TARGETS = (
+    "base_servo_holder",
+    "shoulder_housing",
+    "upper_arm",
+    "elbow_housing",
+    "forearm",
+    "gripper_body",
+    "gripper_left_finger",
+    "gripper_right_finger",
+    "camera_mount",
+    "cable_holder",
+    "protective_cover",
+    "spacer",
+)
+
 EXPECTED_STL_TARGETS = (
     "electronics_tray",
     "raspberry_pi_case",
@@ -40,7 +55,7 @@ EXPECTED_STL_TARGETS = (
     "esp32_lid",
     "camera_mast_lower",
     "camera_mast_upper",
-)
+) + NEW_12_STL_TARGETS
 
 INTENTIONAL_MULTI_BODY_TARGETS = frozenset({"camera_mast"})
 
@@ -159,11 +174,16 @@ def _run_openscad_mesh_verification(
     openscad_bin: str,
     output_dir: Path,
     c: dict[str, float],
+    cfg: dict[str, Any],
     tray_hole_points: list[tuple[float, float]],
     mast_base_points: list[tuple[float, float]],
 ) -> dict[str, Any]:
-    """Export all 10 required STL meshes via OpenSCAD CLI and inspect each independently."""
+    """Export all 22 required STL meshes via OpenSCAD CLI and inspect each independently."""
     output_dir.mkdir(parents=True, exist_ok=True)
+    orientations = {
+        comp["id"]: comp.get("orientation", "unspecified")
+        for comp in cfg.get("printable_components", [])
+    }
     targets: dict[str, Path] = {
         "electronics_tray": REPO_ROOT / "robot/cad/electronics/electronics_tray.scad",
         "raspberry_pi_case": REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad",
@@ -171,6 +191,18 @@ def _run_openscad_mesh_verification(
         "camera_mast": REPO_ROOT / "robot/cad/electronics/camera_mast.scad",
         "base_housing": REPO_ROOT / "robot/cad/base/base_housing.scad",
         "base_mount": REPO_ROOT / "robot/cad/base/base_mount.scad",
+        "base_servo_holder": REPO_ROOT / "robot/cad/base/base_servo_holder.scad",
+        "shoulder_housing": REPO_ROOT / "robot/cad/arm/shoulder_housing.scad",
+        "upper_arm": REPO_ROOT / "robot/cad/arm/upper_arm.scad",
+        "elbow_housing": REPO_ROOT / "robot/cad/arm/elbow_housing.scad",
+        "forearm": REPO_ROOT / "robot/cad/arm/forearm.scad",
+        "gripper_body": REPO_ROOT / "robot/cad/gripper/gripper_body.scad",
+        "gripper_left_finger": REPO_ROOT / "robot/cad/gripper/gripper_left_finger.scad",
+        "gripper_right_finger": REPO_ROOT / "robot/cad/gripper/gripper_right_finger.scad",
+        "camera_mount": REPO_ROOT / "robot/cad/electronics/camera_mount.scad",
+        "cable_holder": REPO_ROOT / "robot/cad/accessories/cable_holder.scad",
+        "protective_cover": REPO_ROOT / "robot/cad/accessories/protective_cover.scad",
+        "spacer": REPO_ROOT / "robot/cad/accessories/spacer.scad",
     }
 
     rpi_scad = (REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad").resolve().as_posix()
@@ -258,7 +290,11 @@ def _run_openscad_mesh_verification(
             }
             continue
 
-        mesh_results[name] = inspect_loaded_mesh(name, mesh, c)
+        mesh_res = inspect_loaded_mesh(name, mesh, c)
+        mesh_res["source_scad"] = str(scad_path.relative_to(REPO_ROOT)) if scad_path.is_relative_to(REPO_ROOT) else str(scad_path)
+        mesh_res["stl_filename"] = stl_path.name
+        mesh_res["intended_print_orientation"] = orientations.get(name, "split_or_subcomponent")
+        mesh_results[name] = mesh_res
 
         if name == "electronics_tray":
             try:
@@ -407,6 +443,7 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
             openscad_bin=openscad_bin,
             output_dir=output_dir or (REPO_ROOT / "tmp" / "cad_verification"),
             c=c,
+            cfg=cfg,
             tray_hole_points=tray_base_holes + rpi_ears_global + esp_ears_global,
             mast_base_points=mast_base_holes,
         )

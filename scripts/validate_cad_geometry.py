@@ -260,6 +260,97 @@ def split_mesh_components(mesh: Any) -> list[Any]:
         return list(mesh.split(only_watertight=False))
 
 
+def measure_arm_link_mesh_wall_thickness(
+    name: str,
+    mesh: Any,
+    c: dict[str, float],
+) -> tuple[float | None, str, str]:
+    """Measure actual STL wall thickness for upper_arm/forearm via ray-cast cross-sections.
+
+    Returns (measured_min_wall_mm, method, notes). Never invents a measurement:
+    returns None with an explicit explanation if ray-casting is unavailable or inconclusive.
+    """
+    if name not in {"upper_arm", "forearm"}:
+        return (
+            None,
+            "not_measured",
+            "No verified general-purpose STL wall-thickness analyzer implemented for this geometry; "
+            "configured_nominal_wall_thickness_mm is a design constant, not an STL measurement.",
+        )
+    if not hasattr(mesh, "ray") or not hasattr(mesh.ray, "intersects_location"):
+        return (
+            None,
+            "not_measured",
+            "Mesh object has no ray-intersection engine; STL wall thickness could not be measured.",
+        )
+
+    import numpy as np
+
+    try:
+        bounds = mesh.bounds
+        min_x, min_y, min_z = float(bounds[0][0]), float(bounds[0][1]), float(bounds[0][2])
+        max_x, max_y, max_z = float(bounds[1][0]), float(bounds[1][1]), float(bounds[1][2])
+        mid_z = 0.5 * (min_z + max_z)
+        mid_x = 0.5 * (min_x + max_x)
+        mid_y = 0.5 * (min_y + max_y)
+
+        # Sample hollow-channel mid-span along +X and +Y, plus cable-port cross-sections along +Y
+        if name == "upper_arm":
+            port_zs = [c["JOINT_CLEVIS_MARGIN"] + 14.0, c["UPPER_ARM_LEN"] - c["JOINT_CLEVIS_MARGIN"] - 14.0]
+        else:
+            port_zs = [c["JOINT_CLEVIS_MARGIN"] + 12.0, c["FOREARM_LEN"] - 24.0]
+
+        ray_specs = [
+            ([min_x - 5.0, mid_y, mid_z], [1.0, 0.0, 0.0], 0),
+            ([mid_x, min_y - 5.0, mid_z], [0.0, 1.0, 0.0], 1),
+        ]
+        # Port-wall flange rays along +Y inside the -X wall face
+        wall_probe_x = min_x + min(1.5, 0.25 * (max_x - min_x))
+        for pz in port_zs:
+            if min_z < pz < max_z:
+                ray_specs.append(([wall_probe_x, min_y - 5.0, pz], [0.0, 1.0, 0.0], 1))
+
+        measured_segments: list[float] = []
+        for origin, direction, axis in ray_specs:
+            locs, _idx_ray, _idx_tri = mesh.ray.intersects_location(
+                ray_origins=np.array([origin], dtype=float),
+                ray_directions=np.array([direction], dtype=float),
+            )
+            if len(locs) < 2:
+                continue
+            coords = sorted(float(p[axis]) for p in locs)
+            # Deduplicate near-coincident hits on shared triangle edges
+            dedup: list[float] = []
+            for v in coords:
+                if not dedup or abs(v - dedup[-1]) > 1e-4:
+                    dedup.append(v)
+            # Pair entry/exit intervals [dedup[0]..dedup[1]], [dedup[2]..dedup[3]], ...
+            for i in range(0, len(dedup) - 1, 2):
+                seg = dedup[i + 1] - dedup[i]
+                if seg > 0.05:
+                    measured_segments.append(seg)
+
+        if not measured_segments:
+            return (
+                None,
+                "ray_cast_inconclusive",
+                "Ray-cast cross-sections at mid-span and cable ports returned no valid solid wall intervals.",
+            )
+        min_wall = round(min(measured_segments), 3)
+        return (
+            min_wall,
+            "stl_ray_cast_cross_section",
+            f"Measured minimum solid wall across {len(measured_segments)} ray-cast intervals "
+            f"(mid-span hollow channel + cable-port cross-sections): {min_wall} mm.",
+        )
+    except Exception as exc:  # noqa: BLE001
+        return (
+            None,
+            "ray_cast_error",
+            f"STL wall-thickness ray-cast failed: {type(exc).__name__}: {exc}",
+        )
+
+
 def inspect_loaded_mesh(name: str, mesh: Any, c: dict[str, float]) -> dict[str, Any]:
     """Inspect an already-loaded Trimesh object with structured failure classification."""
     import numpy as np
@@ -347,6 +438,8 @@ def inspect_loaded_mesh(name: str, mesh: Any, c: dict[str, float]) -> dict[str, 
                 f"under orientation '{intended_orientation}' (rotation {rotation_deg} deg)"
             )
 
+        measured_min_wall_mm, wall_method, wall_notes = measure_arm_link_mesh_wall_thickness(name, mesh, c)
+
         return {
             "status": "PASS" if failure_category is None else "FAIL",
             "failure_category": failure_category,
@@ -367,7 +460,10 @@ def inspect_loaded_mesh(name: str, mesh: Any, c: dict[str, float]) -> dict[str, 
             "configured_build_volume_mm": build_vol,
             "fits_printer_build_volume": fits_bv_raw,
             "build_volume_status": build_volume_status,
-            "min_wall_thickness_mm": min_wall_mm,
+            "configured_nominal_wall_thickness_mm": min_wall_mm,
+            "measured_min_wall_thickness_mm": measured_min_wall_mm,
+            "wall_measurement_method": wall_method,
+            "wall_measurement_notes": wall_notes,
         }
     except Exception as exc:  # noqa: BLE001
         return {

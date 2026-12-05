@@ -421,3 +421,50 @@ def test_gripper_fingers_rib_fusion_pivot_bore_and_grip_pad_recess() -> None:
         assert "cylinder(d = M3_CLEARANCE_D, h = GRIPPER_FINGER_X + 2)" in txt
         assert "GRIPPER_PAD_RECESS" in txt
 
+
+def test_nominal_vs_measured_wall_thickness_separation() -> None:
+    import numpy as np
+    import validate_cad_geometry as geom_val
+
+    class _FakeRayEngine:
+        def __init__(self, actual_wall: float) -> None:
+            self._w = actual_wall
+
+        def intersects_location(self, ray_origins: Any, ray_directions: Any) -> tuple[Any, Any, Any]:
+            # Simulate a hollow 35x35 box with actual wall thickness = self._w (e.g. 2.5mm != nominal 3.2mm)
+            d = ray_directions[0]
+            if d[0] > 0.5:
+                pts = np.array([[0.0, 17.5, 87.0], [self._w, 17.5, 87.0], [35.0 - self._w, 17.5, 87.0], [35.0, 17.5, 87.0]])
+            else:
+                pts = np.array([[17.5, 0.0, 87.0], [17.5, self._w, 87.0], [17.5, 35.0 - self._w, 87.0], [17.5, 35.0, 87.0]])
+            return pts, np.zeros(len(pts), dtype=int), np.zeros(len(pts), dtype=int)
+
+    class _FakeRayBoxMesh:
+        def __init__(self, extents: list[float], actual_wall: float | None = None) -> None:
+            self.extents = np.array(extents, dtype=float)
+            self.bounds = np.array([[0.0, 0.0, 0.0], extents], dtype=float)
+            self.vertices = np.array([[0.0, 0.0, 0.0], extents], dtype=float)
+            self.faces = np.array([[0, 1, 0]], dtype=int)
+            self.volume = float(extents[0] * extents[1] * extents[2])
+            self.is_watertight = True
+            if actual_wall is not None:
+                self.ray = _FakeRayEngine(actual_wall)
+
+        def split(self, only_watertight: bool = False, engine: str | None = None) -> list[Any]:
+            return [self]
+
+    c = geom_val.parse_scad_constants()
+    # 1) Non-arm part: nominal is 3.2mm, measured MUST be None (never invented)
+    res_base = geom_val.inspect_loaded_mesh("base_housing", _FakeRayBoxMesh([120.0, 120.0, 50.0]), c)
+    assert "min_wall_thickness_mm" not in res_base
+    assert res_base["configured_nominal_wall_thickness_mm"] == 3.2
+    assert res_base["measured_min_wall_thickness_mm"] is None
+    assert res_base["wall_measurement_method"] == "not_measured"
+
+    # 2) upper_arm with actual mesh wall 2.5mm != nominal 3.2mm -> reports 2.5mm measured, 3.2mm nominal
+    res_arm = geom_val.inspect_loaded_mesh("upper_arm", _FakeRayBoxMesh([35.0, 35.0, 174.0], actual_wall=2.5), c)
+    assert res_arm["configured_nominal_wall_thickness_mm"] == 3.2
+    assert res_arm["measured_min_wall_thickness_mm"] == 2.5
+    assert res_arm["wall_measurement_method"] == "stl_ray_cast_cross_section"
+
+

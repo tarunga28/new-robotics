@@ -67,10 +67,53 @@ jobs:
           assert len(parts) == 2, f"Expected 2 disconnected components, got {len(parts)}"
           print("SciPy graph-engine smoke test PASSED (2 components detected)")
           PY
-      - name: Export all 10 STL meshes & run crash-resistant Trimesh + ray-intersection verification
+      - name: Export all 22 STL meshes & run crash-resistant Trimesh + ray-intersection verification
         run: |
           openscad --version
           python3 scripts/validate_cad_geometry.py --render-meshes --output-dir artifacts/cad_verification
+      - name: Render & verify 12 individual component PNG previews (headless, --hardwarnings)
+        if: always()
+        run: |
+          mkdir -p artifacts/cad_verification/previews
+          python3 - <<'PY'
+          import struct, subprocess
+          import numpy as np
+          from PIL import Image
+          from pathlib import Path
+          components = {
+              "base_servo_holder": "robot/cad/base/base_servo_holder.scad",
+              "shoulder_housing": "robot/cad/arm/shoulder_housing.scad",
+              "upper_arm": "robot/cad/arm/upper_arm.scad",
+              "elbow_housing": "robot/cad/arm/elbow_housing.scad",
+              "forearm": "robot/cad/arm/forearm.scad",
+              "gripper_body": "robot/cad/gripper/gripper_body.scad",
+              "gripper_left_finger": "robot/cad/gripper/gripper_left_finger.scad",
+              "gripper_right_finger": "robot/cad/gripper/gripper_right_finger.scad",
+              "camera_mount": "robot/cad/electronics/camera_mount.scad",
+              "cable_holder": "robot/cad/accessories/cable_holder.scad",
+              "protective_cover": "robot/cad/accessories/protective_cover.scad",
+              "spacer": "robot/cad/accessories/spacer.scad",
+          }
+          for name, scad in components.items():
+              png = Path(f"artifacts/cad_verification/previews/preview_{name}.png")
+              cmd = [
+                  "xvfb-run", "-a", "openscad", "--hardwarnings",
+                  "--autocenter", "--viewall", "--imgsize=800,600",
+                  "-o", str(png), scad,
+              ]
+              proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+              assert proc.returncode == 0, f"{name} preview failed: {proc.stderr}"
+              assert png.is_file() and png.stat().st_size > 0, f"{name} PNG missing/empty"
+              data = png.read_bytes()
+              assert data[:8] == b"\x89PNG\r\n\x1a\n", f"{name} invalid PNG"
+              w, h = struct.unpack(">II", data[16:24])
+              assert (w, h) == (800, 600), f"{name} expected 800x600, got {w}x{h}"
+              arr = np.asarray(Image.open(png).convert("RGB"))
+              bg = arr[0, 0]
+              fg = np.any(np.abs(arr.astype(int) - bg.astype(int)) > 8, axis=2)
+              assert float(fg.mean()) > 0.01, f"{name} preview blank"
+              print(f"preview_{name}.png verified: {w}x{h}, {png.stat().st_size} bytes")
+          PY
       - name: Render full assembly PNG preview (headless, --hardwarnings, temp SCAD without $vp*)
         if: always()
         run: |

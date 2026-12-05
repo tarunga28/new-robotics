@@ -208,12 +208,13 @@ def test_ray_intersection_unpacks_three_tuple_and_exit_code_fails_on_not_run() -
         assert res.returncode == 1
 
 
-def test_crash_resistant_mesh_inspection_and_all_ten_targets(tmp_path: Path) -> None:
+def test_crash_resistant_mesh_inspection_and_all_22_targets(tmp_path: Path) -> None:
     import numpy as np
     import validate_cad_geometry as geom_val
 
     c = geom_val.parse_scad_constants()
-    assert len(geom_val.EXPECTED_STL_TARGETS) == 10
+    assert len(geom_val.EXPECTED_STL_TARGETS) == 22
+    assert len(geom_val.NEW_12_STL_TARGETS) == 12
 
     class _FakeMesh:
         def __init__(self, watertight: bool, volume: float, bodies: int, extents=(20.0, 20.0, 20.0), fail_split=False):
@@ -315,3 +316,155 @@ def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:
     shared_simulation_engine.initialize()
     shared_simulation_engine.reset()
     shared_simulation_engine.step()
+
+
+def test_all_22_targets_have_explicit_non_generic_orientations() -> None:
+    import validate_cad_geometry as geom_val
+
+    assert len(geom_val.EXPECTED_STL_TARGETS) == 22
+    forbidden = {"split_or_subcomponent", "unspecified", "UNCONFIGURED_ORIENTATION", ""}
+    for target in geom_val.EXPECTED_STL_TARGETS:
+        assert target in geom_val.TARGET_PRINT_ORIENTATIONS, f"Missing orientation for {target}"
+        spec = geom_val.TARGET_PRINT_ORIENTATIONS[target]
+        orient = spec["intended_print_orientation"]
+        assert orient not in forbidden, f"Generic/invalid orientation '{orient}' for {target}"
+        if target == "camera_mast":
+            assert orient == "assembled_non_printable_reference"
+            assert spec["printable"] is False
+            assert spec["rotation_deg"] is None
+        else:
+            assert spec["printable"] is True
+            assert isinstance(spec["rotation_deg"], list) and len(spec["rotation_deg"]) == 3
+
+
+def test_orientation_aware_build_volume_validation() -> None:
+    import numpy as np
+    import validate_cad_geometry as geom_val
+
+    class _FakeBoxMesh:
+        def __init__(self, extents: list[float]) -> None:
+            self.extents = np.array(extents, dtype=float)
+            self.vertices = np.array([[0.0, 0.0, 0.0], extents], dtype=float)
+            self.faces = np.array([[0, 1, 0]], dtype=int)
+            self.volume = float(extents[0] * extents[1] * extents[2])
+            self.is_watertight = True
+
+        def split(self, only_watertight: bool = False, engine: str | None = None) -> list[Any]:
+            return [self]
+
+    c = geom_val.parse_scad_constants()
+    # 1) Fits in original orientation (base_housing: rotation [0, 0, 0])
+    m_fit = _FakeBoxMesh([120.0, 120.0, 50.0])
+    res_fit = geom_val.inspect_loaded_mesh("base_housing", m_fit, c)
+    assert res_fit["status"] == "PASS"
+    assert res_fit["orientation_transform_deg"] == [0, 0, 0]
+    assert res_fit["original_extents_mm"] == [120.0, 120.0, 50.0]
+    assert res_fit["transformed_extents_mm"] == [120.0, 120.0, 50.0]
+    assert res_fit["fits_printer_build_volume"] is True
+
+    # 2) Fits ONLY after allowed rotation (upper_arm: [0, 90, 0] lays Z onto X)
+    c_tight_z = dict(c, PRINTER_BUILD_X=220.0, PRINTER_BUILD_Y=220.0, PRINTER_BUILD_Z=150.0)
+    m_rot = _FakeBoxMesh([35.0, 35.0, 174.0])
+    res_rot = geom_val.inspect_loaded_mesh("upper_arm", m_rot, c_tight_z)
+    assert res_rot["status"] == "PASS"
+    assert res_rot["orientation_transform_deg"] == [0, 90, 0]
+    assert res_rot["original_extents_mm"] == [35.0, 35.0, 174.0]
+    assert res_rot["transformed_extents_mm"] == [174.0, 35.0, 35.0]
+    assert res_rot["fits_printer_build_volume"] is True
+
+    # 3) Fails when permitted orientation does NOT fit (must NOT sort dimensions!)
+    m_no_sort = _FakeBoxMesh([35.0, 35.0, 174.0])
+    res_fail_orient = geom_val.inspect_loaded_mesh("base_housing", m_no_sort, c_tight_z)
+    assert res_fail_orient["status"] == "FAIL"
+    assert res_fail_orient["failure_category"] == "build_volume_failure"
+    assert res_fail_orient["fits_printer_build_volume"] is False
+
+    # 4) Fails when oversized in all axes
+    m_huge = _FakeBoxMesh([260.0, 260.0, 260.0])
+    res_huge = geom_val.inspect_loaded_mesh("upper_arm", m_huge, c)
+    assert res_huge["status"] == "FAIL"
+    assert res_huge["failure_category"] == "build_volume_failure"
+    assert res_huge["fits_printer_build_volume"] is False
+
+
+def test_upper_arm_and_forearm_closed_tube_cable_ports_and_min_wall() -> None:
+    import validate_cad_geometry as geom_val
+
+    c = geom_val.parse_scad_constants()
+    port_d = 8.0
+    # Remaining face material around Ø8mm cable port on upper_arm (35mm) and forearm (30mm)
+    upper_arm_flange = (c["UPPER_ARM_W"] - port_d) / 2.0
+    forearm_flange = (c["FOREARM_W"] - port_d) / 2.0
+    assert upper_arm_flange == 13.5 and upper_arm_flange >= c["WALL_STRUCTURAL"]
+    assert forearm_flange == 11.0 and forearm_flange >= c["WALL_STRUCTURAL"]
+    assert c["WALL_STRUCTURAL"] >= c["MIN_WALL"]
+
+    upper_txt = (REPO_ROOT / "robot" / "cad" / "arm" / "upper_arm.scad").read_text(encoding="utf-8")
+    forearm_txt = (REPO_ROOT / "robot" / "cad" / "arm" / "forearm.scad").read_text(encoding="utf-8")
+    assert "cylinder(d = 8.0, h = WALL_STRUCTURAL + 2)" in upper_txt
+    assert "cylinder(d = 8.0, h = WALL_STRUCTURAL + 2)" in forearm_txt
+    assert "Side cable-routing access slot" not in upper_txt
+    assert "Side cable-routing access slot" not in forearm_txt
+
+
+def test_gripper_fingers_rib_fusion_pivot_bore_and_grip_pad_recess() -> None:
+    import validate_cad_geometry as geom_val
+
+    c = geom_val.parse_scad_constants()
+    assert c["CAD_FUSE_EPSILON"] == 0.2
+    # Pivot bore at z = 6mm (Ø3.4mm -> z = 4.3..7.7mm) is well below rib start (z = 10mm)
+    assert 6.0 + c["M3_CLEARANCE_D"] / 2.0 < 10.0
+    left_txt = (REPO_ROOT / "robot" / "cad" / "gripper" / "gripper_left_finger.scad").read_text(encoding="utf-8")
+    right_txt = (REPO_ROOT / "robot" / "cad" / "gripper" / "gripper_right_finger.scad").read_text(encoding="utf-8")
+    for txt in (left_txt, right_txt):
+        assert "2.5 + CAD_FUSE_EPSILON" in txt
+        assert "cylinder(d = M3_CLEARANCE_D, h = GRIPPER_FINGER_X + 2)" in txt
+        assert "GRIPPER_PAD_RECESS" in txt
+
+
+def test_nominal_vs_measured_wall_thickness_separation() -> None:
+    import numpy as np
+    import validate_cad_geometry as geom_val
+
+    class _FakeRayEngine:
+        def __init__(self, actual_wall: float) -> None:
+            self._w = actual_wall
+
+        def intersects_location(self, ray_origins: Any, ray_directions: Any) -> tuple[Any, Any, Any]:
+            # Simulate a hollow 35x35 box with actual wall thickness = self._w (e.g. 2.5mm != nominal 3.2mm)
+            d = ray_directions[0]
+            if d[0] > 0.5:
+                pts = np.array([[0.0, 17.5, 87.0], [self._w, 17.5, 87.0], [35.0 - self._w, 17.5, 87.0], [35.0, 17.5, 87.0]])
+            else:
+                pts = np.array([[17.5, 0.0, 87.0], [17.5, self._w, 87.0], [17.5, 35.0 - self._w, 87.0], [17.5, 35.0, 87.0]])
+            return pts, np.zeros(len(pts), dtype=int), np.zeros(len(pts), dtype=int)
+
+    class _FakeRayBoxMesh:
+        def __init__(self, extents: list[float], actual_wall: float | None = None) -> None:
+            self.extents = np.array(extents, dtype=float)
+            self.bounds = np.array([[0.0, 0.0, 0.0], extents], dtype=float)
+            self.vertices = np.array([[0.0, 0.0, 0.0], extents], dtype=float)
+            self.faces = np.array([[0, 1, 0]], dtype=int)
+            self.volume = float(extents[0] * extents[1] * extents[2])
+            self.is_watertight = True
+            if actual_wall is not None:
+                self.ray = _FakeRayEngine(actual_wall)
+
+        def split(self, only_watertight: bool = False, engine: str | None = None) -> list[Any]:
+            return [self]
+
+    c = geom_val.parse_scad_constants()
+    # 1) Non-arm part: nominal is 3.2mm, measured MUST be None (never invented)
+    res_base = geom_val.inspect_loaded_mesh("base_housing", _FakeRayBoxMesh([120.0, 120.0, 50.0]), c)
+    assert "min_wall_thickness_mm" not in res_base
+    assert res_base["configured_nominal_wall_thickness_mm"] == 3.2
+    assert res_base["measured_min_wall_thickness_mm"] is None
+    assert res_base["wall_measurement_method"] == "not_measured"
+
+    # 2) upper_arm with actual mesh wall 2.5mm != nominal 3.2mm -> reports 2.5mm measured, 3.2mm nominal
+    res_arm = geom_val.inspect_loaded_mesh("upper_arm", _FakeRayBoxMesh([35.0, 35.0, 174.0], actual_wall=2.5), c)
+    assert res_arm["configured_nominal_wall_thickness_mm"] == 3.2
+    assert res_arm["measured_min_wall_thickness_mm"] == 2.5
+    assert res_arm["wall_measurement_method"] == "stl_ray_cast_cross_section"
+
+

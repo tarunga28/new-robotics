@@ -338,12 +338,23 @@ def test_all_22_targets_have_explicit_non_generic_orientations() -> None:
 
 
 def test_orientation_aware_build_volume_validation() -> None:
-    import trimesh
+    import numpy as np
     import validate_cad_geometry as geom_val
+
+    class _FakeBoxMesh:
+        def __init__(self, extents: list[float]) -> None:
+            self.extents = np.array(extents, dtype=float)
+            self.vertices = np.array([[0.0, 0.0, 0.0], extents], dtype=float)
+            self.faces = np.array([[0, 1, 0]], dtype=int)
+            self.volume = float(extents[0] * extents[1] * extents[2])
+            self.is_watertight = True
+
+        def split(self, only_watertight: bool = False, engine: str | None = None) -> list[Any]:
+            return [self]
 
     c = geom_val.parse_scad_constants()
     # 1) Fits in original orientation (base_housing: rotation [0, 0, 0])
-    m_fit = trimesh.creation.box(extents=[120.0, 120.0, 50.0])
+    m_fit = _FakeBoxMesh([120.0, 120.0, 50.0])
     res_fit = geom_val.inspect_loaded_mesh("base_housing", m_fit, c)
     assert res_fit["status"] == "PASS"
     assert res_fit["orientation_transform_deg"] == [0, 0, 0]
@@ -353,7 +364,7 @@ def test_orientation_aware_build_volume_validation() -> None:
 
     # 2) Fits ONLY after allowed rotation (upper_arm: [0, 90, 0] lays Z onto X)
     c_tight_z = dict(c, PRINTER_BUILD_X=220.0, PRINTER_BUILD_Y=220.0, PRINTER_BUILD_Z=150.0)
-    m_rot = trimesh.creation.box(extents=[35.0, 35.0, 174.0])
+    m_rot = _FakeBoxMesh([35.0, 35.0, 174.0])
     res_rot = geom_val.inspect_loaded_mesh("upper_arm", m_rot, c_tight_z)
     assert res_rot["status"] == "PASS"
     assert res_rot["orientation_transform_deg"] == [0, 90, 0]
@@ -362,14 +373,14 @@ def test_orientation_aware_build_volume_validation() -> None:
     assert res_rot["fits_printer_build_volume"] is True
 
     # 3) Fails when permitted orientation does NOT fit (must NOT sort dimensions!)
-    m_no_sort = trimesh.creation.box(extents=[35.0, 35.0, 174.0])
+    m_no_sort = _FakeBoxMesh([35.0, 35.0, 174.0])
     res_fail_orient = geom_val.inspect_loaded_mesh("base_housing", m_no_sort, c_tight_z)
     assert res_fail_orient["status"] == "FAIL"
     assert res_fail_orient["failure_category"] == "build_volume_failure"
     assert res_fail_orient["fits_printer_build_volume"] is False
 
     # 4) Fails when oversized in all axes
-    m_huge = trimesh.creation.box(extents=[260.0, 260.0, 260.0])
+    m_huge = _FakeBoxMesh([260.0, 260.0, 260.0])
     res_huge = geom_val.inspect_loaded_mesh("upper_arm", m_huge, c)
     assert res_huge["status"] == "FAIL"
     assert res_huge["failure_category"] == "build_volume_failure"

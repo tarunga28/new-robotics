@@ -183,6 +183,31 @@ def test_mechanical_interface_geometry_validation() -> None:
     assert res["fabrication_ready"] is False
 
 
+def test_ray_intersection_unpacks_three_tuple_and_exit_code_fails_on_not_run() -> None:
+    import validate_cad_geometry as geom_val
+
+    class _FakeRay:
+        def intersects_location(self, ray_origins, ray_directions):
+            # Trimesh returns a 3-tuple: (locations, index_ray, index_tri)
+            return ([[0.0, 0.0, 0.0]], [2], [0])
+
+    class _FakeMesh:
+        ray = _FakeRay()
+
+    blocked = geom_val.check_clear_ray_paths(_FakeMesh(), [[0, 0, -10]], [[0, 0, 1]])
+    assert blocked == [2]
+
+    # When --render-meshes is requested without OpenSCAD installed, exit code MUST be 1 (never 0)
+    res = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts" / "validate_cad_geometry.py"), "--render-meshes"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if geom_val.shutil.which("openscad") is None:
+        assert res.returncode == 1
+
+
 def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:
     from app.kinematics.forward_kinematics import ForwardKinematicsEngine
     from app.robot import load_urdf

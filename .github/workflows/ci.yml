@@ -154,6 +154,51 @@ jobs:
           assert not fg[:, -margin:].any(), "Robot cropped at RIGHT edge of preview_assembly.png"
           print(f"preview_assembly.png verified: {w}x{h}, {png.stat().st_size} bytes, fg_ratio={fg_ratio:.4f}, 15px border clear on all 4 edges")
           PY
+      - name: Run mechanical assembly, tolerance & motion-range collision validation (PR #14)
+        run: |
+          python3 scripts/validate_mechanical_assembly.py --output artifacts/cad_verification/mechanical_validation_report.json
+          python3 scripts/validate_collision_clearance.py --stl-dir artifacts/cad_verification --output artifacts/cad_verification/collision_clearance_report.json
+      - name: Render & verify 5 mechanical interface & exploded PNG previews (headless, --hardwarnings)
+        if: always()
+        run: |
+          mkdir -p artifacts/cad_verification/previews
+          python3 - <<'PY'
+          import struct, subprocess
+          import numpy as np
+          from PIL import Image
+          from pathlib import Path
+          src_lines = Path("robot/cad/assembly/vision_x_assembly.scad").read_text(encoding="utf-8").splitlines()
+          base_no_vp = "\n".join(ln for ln in src_lines if not ln.lstrip().startswith(("$vpt", "$vpr", "$vpd"))) + "\n"
+          tmp_scad = Path("robot/cad/assembly/_ci_interface_preview.scad")
+          tmp_scad.write_text(base_no_vp, encoding="utf-8")
+          views = {
+              "exploded_assembly": ("35,0,175,65,0,42,1450", ["-D", "EXPLODED_VIEW=true"]),
+              "interface_base_shoulder": ("0,0,70,65,0,35,360", []),
+              "interface_elbow_forearm": ("35,0,260,65,0,35,360", []),
+              "interface_gripper": ("95,0,340,65,0,35,320", []),
+              "interface_camera_mast": ("-145,0,170,70,0,30,450", []),
+          }
+          try:
+              for name, (cam, extra) in views.items():
+                  png = Path(f"artifacts/cad_verification/previews/preview_{name}.png")
+                  cmd = [
+                      "xvfb-run", "-a", "openscad", "--hardwarnings",
+                      "--imgsize=800,600", f"--camera={cam}",
+                      *extra, "-o", str(png), str(tmp_scad),
+                  ]
+                  proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+                  assert proc.returncode == 0, f"{name} failed: {proc.stderr}"
+                  data = png.read_bytes()
+                  assert data[:8] == b"\x89PNG\r\n\x1a\n"
+                  w, h = struct.unpack(">II", data[16:24])
+                  assert (w, h) == (800, 600)
+                  arr = np.asarray(Image.open(png).convert("RGB"))
+                  fg = np.any(np.abs(arr.astype(int) - arr[0, 0].astype(int)) > 8, axis=2)
+                  assert float(fg.mean()) > 0.01, f"{name} preview blank"
+                  print(f"preview_{name}.png verified: {w}x{h}, {png.stat().st_size} bytes")
+          finally:
+              tmp_scad.unlink(missing_ok=True)
+          PY
       - name: Verify required CI artifact files exist
         if: always()
         run: |

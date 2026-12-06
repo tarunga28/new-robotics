@@ -53,7 +53,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y openscad xvfb libspatialindex-dev
-          pip install "pyyaml>=6.0" "numpy>=1.26,<3.0" "scipy>=1.11,<2.0" "rtree>=1.2.0" "trimesh>=4.0.0" "pillow>=10.0.0" "pytest>=8,<9"
+          pip install "pyyaml>=6.0" "numpy>=1.26,<3.0" "scipy>=1.11,<2.0" "rtree>=1.2.0" "trimesh>=4.0.0" "manifold3d>=3.0,<4" "pillow>=10.0.0" "pytest>=8,<9"
       - name: Verify CAD Python dependencies & SciPy graph-engine smoke test
         run: |
           python3 - <<'PY'
@@ -71,6 +71,13 @@ jobs:
         run: |
           openscad --version
           python3 scripts/validate_cad_geometry.py --render-meshes --output-dir artifacts/cad_verification
+      - name: Classify Run 54 sampled collisions against native OpenSCAD solids
+        run: |
+          python3 -m pytest -q backend/tests/test_baseline_intersections.py
+          python3 scripts/classify_baseline_intersections.py \
+            --baseline docs/engineering/vision-x-collision-study/run54-native-reports/collision_clearance_report.json \
+            --stl-dir artifacts/cad_verification \
+            --output artifacts/cad_verification/baseline_boolean_classification.json
       - name: Evaluate preliminary camera concepts with native STL meshes
         run: |
           python3 -m pytest -q backend/tests/test_workspace_envelope.py

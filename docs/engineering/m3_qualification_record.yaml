@@ -1,0 +1,190 @@
+schema_version: 1
+record:
+  project: VISION-X
+  phase: 2D
+  component: M3 elbow servo
+  candidate:
+    manufacturer: DFRobot
+    model: DSS-M15S
+    sku: SER0044
+    hardware_revision: null
+    serial_or_lot: null
+  status: NOT_STARTED
+  decision: BLOCKED
+  fabrication_ready: false
+  purchase_authorized: false
+  hardware_energized: false
+  test_date: null
+  operator: null
+  reviewer: null
+  reviewer_date: null
+requirements:
+  architecture:
+    independent_servo_count: 4
+    control: hobby_servo_pwm
+    controller: ESP32 DevKit
+  m3:
+    urdf_span_deg: 180.0004
+    normal_payload_g: 50
+    maximum_design_payload_g: 75
+    stress_test_only_payload_g: 100
+    moving_screen_nm: 0.583
+    static_hold_screen_nm: 0.566
+    illustrative_peak_screen_nm: 1.165
+    peak_screen_duration_s: null
+    task_duty_cycle: null
+    proposed_usable_travel_min_deg: 190.0004
+    proposed_endpoint_margin_min_deg_each_side: 5.0
+    endpoint_criterion_approved: false
+    loaded_speed_target_deg_per_s: 60.0
+    hold_duration_s: null
+    allowable_hold_drift_deg: null
+    maximum_backlash_deg: null
+    maximum_repeatability_error_deg: null
+manufacturer_confirmations:
+  response_received: false
+  response_date: null
+  source_or_attachment: null
+  applicable_hardware_revision: null
+  bare_servo_mass_g: null
+  horn_mass_g: null
+  body_dimensions_xyz_mm: null
+  body_dimension_tolerances_mm: null
+  drawing_datums: null
+  mounting_hole_coordinates_mm: null
+  mounting_hole_diameter_mm: null
+  mounting_thread_and_screw_specification: null
+  output_axis_center_mm: null
+  output_axis_height_mm: null
+  output_shaft_protrusion_mm: null
+  spline_specification_and_tolerances: null
+  compatible_metal_horn_part_number: null
+  permitted_radial_load_n: null
+  permitted_axial_load_n: null
+  continuous_torque_nm_and_conditions: null
+  holding_torque_nm_and_conditions: null
+  loaded_torque_speed_current_data: null
+  operating_voltage_range_v: null
+  thermal_limits_c: null
+  allowable_duty_cycle: null
+  maximum_stall_duration_s: null
+  pwm_input_high_threshold_v: null
+  pwm_input_low_threshold_v: null
+  pwm_frequency_range_hz: null
+  pwm_pulse_range_us: null
+  pulse_to_angle_mapping: null
+  minimum_guaranteed_usable_travel_deg: null
+  travel_configurable_on_every_unit: null
+  endpoint_repeatability_deg: null
+  backlash_deadband_deg: null
+measurements:
+  status: NOT_MEASURED
+  sample_identity:
+    model: null
+    revision: null
+    serial_or_lot: null
+    photographs_or_data_uri: null
+  environment:
+    ambient_temperature_c: null
+    relative_humidity_percent: null
+  instruments:
+    balance_id_and_calibration_due: null
+    dimensional_metrology_id_and_calibration_due: null
+    angular_encoder_id_and_calibration_due: null
+    load_cell_or_torque_transducer_id_and_calibration_due: null
+    voltage_current_instrument_id_and_calibration_due: null
+    temperature_logger_id_and_calibration_due: null
+    pwm_source_and_scope_id_and_calibration_due: null
+  measured_values:
+    bare_servo_mass_g: null
+    horn_mass_g: null
+    installed_m3_assembly_mass_g: null
+    installed_assembly_center_of_mass_mm: null
+    body_dimensions_xyz_mm: null
+    flange_dimensions_mm: null
+    mounting_hole_coordinates_mm: null
+    mounting_hole_diameter_mm: null
+    output_axis_center_mm: null
+    output_axis_height_mm: null
+    shaft_protrusion_mm: null
+    spline_and_horn_fit: null
+    coupling_runout_mm: null
+    usable_travel_deg: null
+    endpoint_margin_deg_each_side: null
+    static_hold_torque_nm_each_direction: null
+    static_hold_duration_s: null
+    static_hold_drift_deg: null
+    loaded_torque_nm_each_direction: null
+    loaded_speed_deg_per_s_each_direction: null
+    terminal_voltage_v: null
+    current_peak_a: null
+    current_rms_a: null
+    current_steady_a: null
+    maximum_case_temperature_c: null
+    test_duration_s: null
+    test_duty_cycle: null
+    backlash_deg: null
+    repeatability_error_deg: null
+    minimum_mechanical_clearance_mm: null
+    cable_clearance_and_strain_result: null
+uncertainty:
+  method: null
+  coverage_factor: null
+  expanded_uncertainties:
+    mass_g: null
+    dimensional_mm: null
+    angle_deg: null
+    torque_nm: null
+    speed_deg_per_s: null
+    voltage_v: null
+    current_a: null
+    temperature_c: null
+  uncertainty_budget_attachment: null
+test_status:
+  manufacturer_data: NOT_RECEIVED
+  sample_received: false
+  unpowered_inspection: NOT_STARTED
+  signal_and_travel_test: NOT_STARTED
+  endpoint_margin_test: NOT_STARTED
+  static_torque_test: NOT_STARTED
+  loaded_speed_test: NOT_STARTED
+  electrical_test: NOT_STARTED
+  thermal_duty_test: NOT_STARTED
+  backlash_repeatability_test: NOT_STARTED
+  mechanical_clearance_test: NOT_STARTED
+acceptance:
+  usable_travel:
+    criterion_deg: 190.0004
+    criterion_approved: false
+    result: BLOCKED
+  endpoint_margin_each_side:
+    criterion_deg: 5.0
+    criterion_approved: false
+    result: BLOCKED
+  static_hold:
+    criterion_nm: 0.566
+    hold_duration_s: null
+    allowable_drift_deg: null
+    result: BLOCKED
+  loaded_motion:
+    torque_screen_nm: 0.583
+    speed_target_deg_per_s: 60.0
+    result: BLOCKED
+  illustrative_peak:
+    screen_nm: 1.165
+    approved_test_duration_s: null
+    result: NOT_AUTHORIZED
+  thermal_and_duty:
+    manufacturer_limits_confirmed: false
+    task_duty_defined: false
+    result: BLOCKED
+  mechanical_fit:
+    result: BLOCKED
+  signal_compatibility:
+    pwm_3v3_input_confirmed: false
+    result: BLOCKED
+overall:
+  decision: BLOCKED
+  rationale: No manufacturer response, physical sample, measurements, uncertainty budget, approved test criteria, or independent review is recorded.
+  reviewer_comments: null
+  evidence_links: []

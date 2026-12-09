@@ -15,8 +15,10 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "VISION-X vision-guided 4-servo robotic arm backend API. "
-            "Part 1 provides the core service foundation and health check."
+            "VISION-X vision-guided four-actuator robotic arm API covering robot state, "
+            "kinematics, motion planning, simulation, vision, serial communication, safety, "
+            "calibration, pick-and-place, and system diagnostics. Physical actuator execution "
+            "remains disabled by default until explicitly configured and safety-validated."
         ),
         docs_url="/docs",
         redoc_url="/redoc",

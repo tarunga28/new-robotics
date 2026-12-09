@@ -10,6 +10,21 @@ jobs:
   backend:
     name: Backend, C++17 Firmware & CAD Source Audit
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: vision_x_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vision_x_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      VISION_X_TEST_DATABASE_URL: postgresql://postgres@localhost:5432/vision_x_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,7 +32,7 @@ jobs:
           python-version: "3.11"
       - name: Install backend dependencies
         working-directory: backend
-        run: pip install -r requirements-dev.txt pyyaml
+        run: pip install -r requirements-dev.txt
       - name: Run full backend & native C++17 pytest suite
         working-directory: backend
         run: pytest -v
@@ -26,18 +41,98 @@ jobs:
           python3 scripts/validate_3d_print_design.py
           python3 scripts/audit_cad_manufacturing.py
 
-  dashboard:
-    name: Dashboard TypeScript & Production Build
+  esp32-firmware:
+    name: ESP32 DevKit Firmware Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PlatformIO
+        run: python -m pip install "platformio>=6.1,<7"
+      - name: Build configured ESP32 DevKit target
+        run: pio run -d firmware/esp32 -e esp32dev
+
+  raspberry-pi-arm64:
+    name: Raspberry Pi Linux ARM64 Compatibility
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt "httpx>=0.27,<1"
+      - name: Verify native ARM64 runtime and VISION-X startup
+        working-directory: backend
+        env:
+          DATABASE_PATH: ${{ runner.temp }}/vision-x-arm64.sqlite3
+        run: |
+          python - <<'PY'
+          import platform
+          import sys
+          from fastapi.testclient import TestClient
+
+          assert platform.machine().lower() in {"aarch64", "arm64"}, platform.machine()
+          assert sys.version_info[:2] == (3, 11), sys.version
+
+          import cv2
+          import mujoco
+          import psycopg
+          import serial
+          from app.actuators.actuator_config import ActuatorSystemConfig
+          from app.actuators.actuator_validation import validate_joint_targets
+          from app.main import app
+          from app.robot import RobotConfig, load_urdf
+          from app.simulation.mujoco_loader import load_mujoco_model
+
+          mj_model = load_mujoco_model()
+          assert mj_model.model.nu == 4, mj_model.model.nu
+          urdf_model = load_urdf(RobotConfig.from_env().urdf_path)
+          assert len(urdf_model.actuated_joints) == 4
+          actuator_config = ActuatorSystemConfig.default_from_urdf()
+          assert len(actuator_config.actuators) == 4
+          assert actuator_config.allow_live_hardware is False
+          assert len(validate_joint_targets((0.0, 0.0, 0.0, 0.0), actuator_config, require_calibrated=False)) == 4
+
+          with TestClient(app) as client:
+              response = client.get("/api/v1/health")
+              assert response.status_code == 200, response.text
+
+          print(
+              f"ARM64={platform.machine()} Python={platform.python_version()} "
+              f"MuJoCo={mujoco.__version__} OpenCV={cv2.__version__} "
+              f"psycopg={psycopg.__version__} pyserial={serial.VERSION}"
+          )
+          print("MuJoCo/URDF models, four-actuator safety config, and FastAPI startup verified.")
+          PY
+
+  dashboard:
+    name: Dashboard Lint, TypeScript & Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install Streamlit smoke-test dependencies
+        run: |
+          pip install -r dashboard/streamlit-requirements.txt "pytest>=8,<9"
+      - name: Smoke-test optional Streamlit interface
+        run: pytest -q dashboard/tests/test_streamlit_app.py
       - name: Install & build dashboard
         working-directory: dashboard
         run: |
           npm ci
+          npm run lint
           npx tsc --noEmit
           npm run build
 
@@ -53,7 +148,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y openscad xvfb libspatialindex-dev
-          pip install "pyyaml>=6.0" "numpy>=1.26,<3.0" "scipy>=1.11,<2.0" "rtree>=1.2.0" "trimesh>=4.0.0" "pillow>=10.0.0"
+          pip install -r backend/requirements-cad.txt
       - name: Verify CAD Python dependencies & SciPy graph-engine smoke test
         run: |
           python3 - <<'PY'
@@ -67,10 +162,34 @@ jobs:
           assert len(parts) == 2, f"Expected 2 disconnected components, got {len(parts)}"
           print("SciPy graph-engine smoke test PASSED (2 components detected)")
           PY
-      - name: Export all 22 STL meshes & run crash-resistant Trimesh + ray-intersection verification
+      - name: Export all 19 STL meshes & run crash-resistant Trimesh + ray-intersection verification
         run: |
           openscad --version
           python3 scripts/validate_cad_geometry.py --render-meshes --output-dir artifacts/cad_verification
+      - name: Classify Run 54 sampled collisions against native OpenSCAD solids
+        run: |
+          python3 -m pytest -q backend/tests/test_baseline_intersections.py
+          python3 scripts/classify_baseline_intersections.py \
+            --baseline docs/engineering/vision-x-collision-study/run54-native-reports/collision_clearance_report.json \
+            --stl-dir artifacts/cad_verification \
+            --output artifacts/cad_verification/baseline_boolean_classification.json
+      - name: Evaluate preliminary camera concepts with native STL meshes
+        run: |
+          python3 -m pytest -q backend/tests/test_workspace_envelope.py
+          mkdir -p artifacts/cad_verification/concept_studies
+          for concept in A B C; do
+            openscad --hardwarnings -D "concept=\"$concept\"" \
+              -o "artifacts/cad_verification/concept_studies/$concept.stl" \
+              docs/engineering/vision-x-collision-study/camera-support-concepts.scad
+            xvfb-run -a openscad --hardwarnings -D "concept=\"$concept\"" --autocenter --viewall \
+              --imgsize=800,600 -o "artifacts/cad_verification/concept_studies/$concept.png" \
+              docs/engineering/vision-x-collision-study/camera-support-concepts.scad
+          done
+          python3 scripts/analyze_workspace_envelope.py --stl-dir artifacts/cad_verification \
+            --output artifacts/cad_verification/concept_studies/workspace_bound.json
+          python3 scripts/evaluate_camera_concepts.py --robot-stl-dir artifacts/cad_verification \
+            --concept-stl-dir artifacts/cad_verification/concept_studies \
+            --output artifacts/cad_verification/concept_studies/concept_results.json
       - name: Render & verify 12 individual component PNG previews (headless, --hardwarnings)
         if: always()
         run: |
@@ -127,7 +246,7 @@ jobs:
           cleaned = re.sub(r"^\$vp[trd]\s*=[^;]+;\s*$", "", src, flags=re.MULTILINE)
           Path("robot/cad/assembly/_ci_preview_assembly.scad").write_text(cleaned, encoding="utf-8")
           PY
-          xvfb-run -a openscad --hardwarnings --camera=35,0,165,62,0,38,1280 --imgsize=1600,1200 \
+          xvfb-run -a openscad --hardwarnings --autocenter --viewall --imgsize=1600,1200 \
             -o artifacts/cad_verification/preview_assembly.png \
             robot/cad/assembly/_ci_preview_assembly.scad
           rm -f robot/cad/assembly/_ci_preview_assembly.scad
@@ -153,6 +272,74 @@ jobs:
           assert not fg[:, :margin].any(), "Robot cropped at LEFT edge of preview_assembly.png"
           assert not fg[:, -margin:].any(), "Robot cropped at RIGHT edge of preview_assembly.png"
           print(f"preview_assembly.png verified: {w}x{h}, {png.stat().st_size} bytes, fg_ratio={fg_ratio:.4f}, 15px border clear on all 4 edges")
+          PY
+      - name: Run mechanical assembly, tolerance & motion-range collision validation (PR #14)
+        run: |
+          python3 scripts/validate_mechanical_assembly.py --output artifacts/cad_verification/mechanical_validation_report.json
+          python3 scripts/validate_collision_clearance.py --stl-dir artifacts/cad_verification --output artifacts/cad_verification/collision_clearance_report.json
+      - name: Render & verify 7 paired mechanical interface & exploded PNG previews (headless, --hardwarnings)
+        if: always()
+        run: |
+          mkdir -p artifacts/cad_verification/previews
+          python3 - <<'PY'
+          import re, struct, subprocess
+          import numpy as np
+          from PIL import Image
+          from pathlib import Path
+          src = Path("robot/cad/assembly/vision_x_assembly.scad").read_text(encoding="utf-8")
+          base_no_vp = re.sub(r"^\$vp[trd]\s*=[^;]+;\s*$", "", src, flags=re.MULTILINE)
+          tmp_scad = Path("robot/cad/assembly/_ci_paired_preview.scad")
+          views = {
+              "exploded_assembly": (
+                  base_no_vp.replace("EXPLODED_VIEW           = false;", "EXPLODED_VIEW           = true;"),
+                  ["--camera=35,0,195,62,0,38,1400"],
+              ),
+              "interface_base_shoulder": (
+                  "include <../config/print_dimensions.scad>\nuse <../base/base_mount.scad>\nuse <../base/base_housing.scad>\nuse <../arm/shoulder_housing.scad>\nbase_mount();\nbase_housing();\ntranslate([0, 0, BASE_HEIGHT]) shoulder_housing();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_elbow_forearm": (
+                  "include <../config/print_dimensions.scad>\nuse <../arm/upper_arm.scad>\nuse <../arm/elbow_housing.scad>\nuse <../arm/forearm.scad>\nupper_arm();\ntranslate([0, 0, UPPER_ARM_LEN]) { elbow_housing(); rotate([0, 35, 0]) forearm(); }\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_forearm_gripper": (
+                  "include <../config/print_dimensions.scad>\nuse <../arm/forearm.scad>\nuse <../gripper/gripper_body.scad>\nforearm();\ntranslate([0, 0, FOREARM_LEN]) gripper_body();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_gripper": (
+                  "include <../config/print_dimensions.scad>\nuse <../gripper/gripper_body.scad>\nuse <../gripper/gripper_left_finger.scad>\nuse <../gripper/gripper_right_finger.scad>\ngripper_body();\ntranslate([0, GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z]) rotate([15, 0, 0]) gripper_left_finger();\ntranslate([0, -GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z]) rotate([-15, 0, 0]) gripper_right_finger();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_camera_mast": (
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/camera_mast.scad>\ncamera_mast();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+              "interface_electronics_tray": (
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/electronics_tray.scad>\nelectronics_enclosure_base();\ntranslate([0, 0, ELECTRONICS_ENCLOSURE_H]) electronics_enclosure_lid();\n",
+                  ["--autocenter", "--viewall"],
+              ),
+          }
+          try:
+              for name, (scad_txt, cam_flags) in views.items():
+                  tmp_scad.write_text(scad_txt, encoding="utf-8")
+                  png = Path(f"artifacts/cad_verification/previews/preview_{name}.png")
+                  cmd = [
+                      "xvfb-run", "-a", "openscad", "--hardwarnings",
+                      "--imgsize=800,600", *cam_flags,
+                      "-o", str(png), str(tmp_scad),
+                  ]
+                  proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+                  assert proc.returncode == 0, f"{name} failed: {proc.stderr}"
+                  data = png.read_bytes()
+                  assert data[:8] == b"\x89PNG\r\n\x1a\n"
+                  w, h = struct.unpack(">II", data[16:24])
+                  assert (w, h) == (800, 600)
+                  arr = np.asarray(Image.open(png).convert("RGB"))
+                  fg = np.any(np.abs(arr.astype(int) - arr[0, 0].astype(int)) > 8, axis=2)
+                  assert float(fg.mean()) > 0.002, f"{name} preview blank (fg={float(fg.mean()):.5f})"
+                  print(f"preview_{name}.png verified: {w}x{h}, {png.stat().st_size} bytes")
+          finally:
+              tmp_scad.unlink(missing_ok=True)
           PY
       - name: Verify required CI artifact files exist
         if: always()

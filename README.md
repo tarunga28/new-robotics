@@ -112,11 +112,11 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 ## Frontend Installation
 
-From the `dashboard/` directory:
+Use Node.js 22 (the CI version; Next.js 16 requires Node.js 20.9 or later). From the `dashboard/` directory:
 
 ```bash
 cd dashboard
-npm install
+npm ci
 ```
 
 ## Frontend Startup
@@ -126,6 +126,24 @@ Development server:
 ```bash
 npm run dev
 ```
+
+## Optional Streamlit Interface
+
+The Next.js app remains the primary dashboard. A companion Streamlit UI is available for backend inspection and simulation-only pick-and-place workflows:
+
+```powershell
+python -m pip install -r dashboard/streamlit-requirements.txt
+$env:VISION_X_API_URL = "http://127.0.0.1:8000/api/v1"
+python -m streamlit run dashboard/streamlit_app.py
+```
+
+The FastAPI backend must be running first. The Streamlit interface never enables physical actuator execution.
+
+For Raspberry Pi OS 64-bit deployment, see the [Raspberry Pi installation guide](deploy/RASPBERRY_PI.md).
+
+## Task History Database
+
+Task history uses the local SQLite database at `DATABASE_PATH` by default. To use PostgreSQL, set `DATABASE_URL` to a PostgreSQL connection URL before starting the backend; the URL is read from the environment and is never returned by health endpoints. Keep credentials in your deployment secret store, not in source files. PostgreSQL integration tests use a separate, disposable database supplied through `VISION_X_TEST_DATABASE_URL`.
 
 Production build:
 
@@ -144,7 +162,7 @@ cd firmware/esp32
 pio run
 ```
 
-In Part 1, the firmware only initializes serial output at 115200 baud and keeps all actuator control disabled.
+The current Part 11 firmware implements the four-actuator control path, bounded serial-frame parsing, and safety-gated PWM updates. At startup, servo outputs are initialized to zero; motion remains disabled until the controller's calibration, handshake, emergency-stop, and explicit-enable requirements are satisfied. The PlatformIO build verifies the firmware target compiles, but does not verify physical ESP32, servo, emergency-stop wiring, or motor operation.
 
 ## Testing Commands
 
@@ -153,4 +171,20 @@ Run backend tests from the `backend/` directory:
 ```bash
 cd backend
 python -m pytest -v
+```
+
+Run dashboard checks from `dashboard/`:
+
+```bash
+npm ci
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+Run the optional Streamlit interface smoke test from the repository root after installing its requirements:
+
+```powershell
+python -m pip install -r dashboard/streamlit-requirements.txt "pytest>=8,<9"
+python -m pytest dashboard/tests/test_streamlit_app.py -q
 ```

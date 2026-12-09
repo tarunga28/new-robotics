@@ -1,0 +1,75 @@
+# VISION-X Mechanical Interface Tolerance Configuration (PR #14)
+# Separates nominal CAD dimensions, designed manufacturing clearances,
+# manufacturing tolerance assumptions, and actual measured physical dimensions.
+#
+# CRITICAL: CAD_FUSE_EPSILON (0.2 mm) in print_dimensions.scad is an OpenSCAD
+# CSG boolean overlap constant used solely to prevent coplanar disconnected shells.
+# It is NEVER a mechanical mating clearance.
+
+schema_version: "1.0"
+fabrication_ready: false
+printer_calibration_status: "UNVERIFIED"
+manufacturing_tolerance_assumption_mm:
+  fdm_xy_half_band_mm: 0.15
+  fdm_z_half_band_mm: 0.10
+  status: "UNVERIFIED_ASSUMPTION"
+  note: "Assumed desktop FDM tolerance band (+/-0.15 mm XY, +/-0.10 mm Z); requires physical test-coupon calibration."
+
+cad_fuse_epsilon_mm: 0.20
+cad_fuse_epsilon_role: "OPENSCAD_CSG_FUSION_ONLY_NOT_MATING_CLEARANCE"
+
+interfaces:
+  shaft_clearance:
+    nominal_cad_mm: 8.0
+    designed_clearance_mm: 0.25
+    tolerance_assumption_mm: 0.15
+    measured_physical_mm: null
+    status: "UNVERIFIED_PHYSICAL"
+  bearing_fit:
+    nominal_cad_mm: 22.0
+    designed_clearance_mm: 0.15
+    tolerance_assumption_mm: 0.15
+    measured_physical_mm: null
+    status: "UNVERIFIED_PHYSICAL"
+  servo_housing_clearance:
+    nominal_cad_mm: 40.5
+    designed_clearance_mm: 0.25
+    tolerance_assumption_mm: 0.15
+    measured_physical_mm: null
+    status: "UNVERIFIED_HARDWARE_AND_PHYSICAL"
+  screw_and_insert_clearance:
+    nominal_cad_mm: 3.0
+    designed_clearance_mm: 0.40
+    tolerance_assumption_mm: 0.15
+    measured_physical_mm: null
+    status: "UNVERIFIED_PHYSICAL"
+  lid_to_case_clearance:
+    nominal_cad_mm: 0.25
+    designed_clearance_mm: 0.25
+    tolerance_assumption_mm: 0.15
+    measured_physical_mm: null
+    status: "UNVERIFIED_PHYSICAL"
+  tenon_to_socket_clearance:
+    nominal_cad_mm: 10.0
+    designed_clearance_mm: 0.50
+    tolerance_assumption_mm: 0.15
+    measured_physical_mm: null
+    status: "UNVERIFIED_PHYSICAL"
+  gripper_pivot_clearance:
+    nominal_cad_mm: 3.0
+    designed_clearance_mm: 0.40
+    tolerance_assumption_mm: 0.15
+    measured_physical_mm: null
+    status: "UNVERIFIED_PHYSICAL"
+  finger_movement_clearance:
+    nominal_cad_mm: 14.0
+    designed_clearance_mm: 0.50
+    tolerance_assumption_mm: 0.15
+    measured_physical_mm: null
+    status: "UNVERIFIED_PHYSICAL"
+  camera_mounting_clearance:
+    nominal_cad_mm: 2.2
+    designed_clearance_mm: 0.20
+    tolerance_assumption_mm: 0.15
+    measured_physical_mm: null
+    status: "UNVERIFIED_HARDWARE_AND_PHYSICAL"

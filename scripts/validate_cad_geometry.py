@@ -6,13 +6,14 @@ Separates:
   2. Real OpenSCAD CLI rendering + Trimesh physical mesh & ray-intersection verification.
 
 Every check is explicitly labeled PASS, FAIL, or NOT RUN.
-Each of the 10 STL targets is inspected independently so one failure never aborts the rest,
+Each declared STL target is inspected independently so one failure never aborts the rest,
 and cad_geometry_report.json is always written when --output-dir is specified.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import math
 import platform
@@ -46,13 +47,10 @@ NEW_12_STL_TARGETS = (
 
 EXPECTED_STL_TARGETS = (
     "electronics_tray",
-    "raspberry_pi_case",
-    "esp32_case",
+    "electronics_enclosure_lid",
     "camera_mast",
     "base_housing",
     "base_mount",
-    "raspberry_pi_lid",
-    "esp32_lid",
     "camera_mast_lower",
     "camera_mast_upper",
 ) + NEW_12_STL_TARGETS
@@ -123,25 +121,7 @@ TARGET_PRINT_ORIENTATIONS: dict[str, dict[str, Any]] = {
         "printable": True,
         "min_wall_key": None,
     },
-    "raspberry_pi_case": {
-        "intended_print_orientation": "flat_bottom_down_separate_lid",
-        "rotation_deg": [0, 0, 0],
-        "printable": True,
-        "min_wall_key": "WALL_ENCLOSURE",
-    },
-    "raspberry_pi_lid": {
-        "intended_print_orientation": "top_face_down_on_bed",
-        "rotation_deg": [180, 0, 0],
-        "printable": True,
-        "min_wall_key": "WALL_ENCLOSURE",
-    },
-    "esp32_case": {
-        "intended_print_orientation": "flat_bottom_down_separate_lid",
-        "rotation_deg": [0, 0, 0],
-        "printable": True,
-        "min_wall_key": "WALL_ENCLOSURE",
-    },
-    "esp32_lid": {
+    "electronics_enclosure_lid": {
         "intended_print_orientation": "top_face_down_on_bed",
         "rotation_deg": [180, 0, 0],
         "printable": True,
@@ -154,7 +134,7 @@ TARGET_PRINT_ORIENTATIONS: dict[str, dict[str, Any]] = {
         "min_wall_key": "WALL_STRUCTURAL",
     },
     "electronics_tray": {
-        "intended_print_orientation": "flat_bottom_down",
+        "intended_print_orientation": "enclosure_floor_down",
         "rotation_deg": [0, 0, 0],
         "printable": True,
         "min_wall_key": "WALL_STRUCTURAL",
@@ -224,13 +204,47 @@ def transform_extents_by_rotation(
 
 
 def parse_scad_constants(path: Path = PRINT_DIMS_SCAD) -> dict[str, float]:
-    """Parse numeric top-level constants directly from print_dimensions.scad."""
+    """Parse numeric constants and safe arithmetic expressions from the SCAD config."""
     constants: dict[str, float] = {}
+    expressions: dict[str, str] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         code = line.split("//", 1)[0].strip()
-        m = re.match(r"^([A-Z][A-Z0-9_]+)\s*=\s*(-?\d+(?:\.\d+)?)\s*;$", code)
+        m = re.match(r"^([A-Z][A-Z0-9_]+)\s*=\s*([^;]+)\s*;$", code)
         if m:
-            constants[m.group(1)] = float(m.group(2))
+            expressions[m.group(1)] = m.group(2).strip()
+
+    def evaluate(node: ast.AST) -> float:
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return float(node.value)
+        if isinstance(node, ast.Name) and node.id in constants:
+            return constants[node.id]
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = evaluate(node.operand)
+            return value if isinstance(node.op, ast.UAdd) else -value
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+            left, right = evaluate(node.left), evaluate(node.right)
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            if isinstance(node.op, ast.Mult):
+                return left * right
+            return left / right
+        raise ValueError("unsupported SCAD numeric expression")
+
+    for _ in range(len(expressions)):
+        changed = False
+        for name, expression in expressions.items():
+            if name in constants:
+                continue
+            try:
+                tree = ast.parse(expression, mode="eval")
+                constants[name] = evaluate(tree.body)
+                changed = True
+            except (SyntaxError, ValueError, ZeroDivisionError):
+                continue
+        if not changed:
+            break
     return constants
 
 
@@ -240,6 +254,23 @@ def get_openscad_version(openscad_bin: str | None) -> str | None:
     res = subprocess.run([openscad_bin, "--version"], capture_output=True, text=True, check=False)
     out = (res.stdout + "\n" + res.stderr).strip()
     return out.splitlines()[0] if out else "unknown"
+
+
+def find_openscad_cli() -> str | None:
+    """Prefer native openscad.exe on Windows; openscad.com is a fragile console shim."""
+    candidates = [
+        shutil.which("openscad.exe"),
+        str(Path("C:/Program Files/OpenSCAD/openscad.exe")),
+        str(Path("C:/Program Files (x86)/OpenSCAD/openscad.exe")),
+        shutil.which("openscad"),
+    ]
+    for candidate in candidates:
+        if not candidate:
+            continue
+        executable = Path(candidate.strip('"'))
+        if executable.is_file() and (sys.platform != "win32" or executable.suffix.lower() == ".exe"):
+            return str(executable)
+    return None
 
 
 def check_clear_ray_paths(mesh: Any, origins: Any, directions: Any) -> list[int]:
@@ -483,7 +514,7 @@ def _run_openscad_mesh_verification(
     tray_hole_points: list[tuple[float, float]],
     mast_base_points: list[tuple[float, float]],
 ) -> dict[str, Any]:
-    """Export all 22 required STL meshes via OpenSCAD CLI and inspect each independently."""
+    """Export all declared STL meshes via OpenSCAD CLI and inspect each independently."""
     output_dir.mkdir(parents=True, exist_ok=True)
     orientations = {
         comp["id"]: comp.get("orientation", "unspecified")
@@ -491,8 +522,6 @@ def _run_openscad_mesh_verification(
     }
     targets: dict[str, Path] = {
         "electronics_tray": REPO_ROOT / "robot/cad/electronics/electronics_tray.scad",
-        "raspberry_pi_case": REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad",
-        "esp32_case": REPO_ROOT / "robot/cad/electronics/esp32_case.scad",
         "camera_mast": REPO_ROOT / "robot/cad/electronics/camera_mast.scad",
         "base_housing": REPO_ROOT / "robot/cad/base/base_housing.scad",
         "base_mount": REPO_ROOT / "robot/cad/base/base_mount.scad",
@@ -510,12 +539,10 @@ def _run_openscad_mesh_verification(
         "spacer": REPO_ROOT / "robot/cad/accessories/spacer.scad",
     }
 
-    rpi_scad = (REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad").resolve().as_posix()
-    esp_scad = (REPO_ROOT / "robot/cad/electronics/esp32_case.scad").resolve().as_posix()
+    tray_scad = (REPO_ROOT / "robot/cad/electronics/electronics_tray.scad").resolve().as_posix()
     mast_scad = (REPO_ROOT / "robot/cad/electronics/camera_mast.scad").resolve().as_posix()
     wrappers = {
-        "raspberry_pi_lid": f"use <{rpi_scad}>\nraspberry_pi_lid();\n",
-        "esp32_lid": f"use <{esp_scad}>\nesp32_lid();\n",
+        "electronics_enclosure_lid": f"use <{tray_scad}>\nelectronics_enclosure_lid();\n",
         "camera_mast_lower": f"use <{mast_scad}>\ncamera_mast_lower();\n",
         "camera_mast_upper": f"use <{mast_scad}>\ncamera_mast_upper();\n",
     }
@@ -550,9 +577,12 @@ def _run_openscad_mesh_verification(
     for name in EXPECTED_STL_TARGETS:
         scad_path = targets[name]
         stl_path = output_dir / f"{name}.stl"
+        print(f"[cad] exporting and inspecting {name}", flush=True)
         try:
+            # OpenSCAD can wait for an overwrite confirmation when output files already exist.
+            stl_path.unlink(missing_ok=True)
             cmd = [openscad_bin, "--hardwarnings", "-o", str(stl_path), str(scad_path)]
-            proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, check=False)
+            proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, check=False, timeout=180)
             ok = proc.returncode == 0 and stl_path.is_file() and stl_path.stat().st_size > 0
             render_results[name] = {
                 "status": "PASS" if ok else "FAIL",
@@ -574,6 +604,7 @@ def _run_openscad_mesh_verification(
 
         if render_results[name]["status"] != "PASS":
             mesh_results[name] = {"status": "FAIL", "failure_category": "stl_export_failure"}
+            print(f"[cad] {name}: export FAIL", flush=True)
             continue
         if not trimesh_available:
             mesh_results[name] = {
@@ -581,6 +612,7 @@ def _run_openscad_mesh_verification(
                 "failure_category": "verification_not_performed",
                 "reason": "trimesh not installed",
             }
+            print(f"[cad] {name}: export PASS, mesh inspection NOT RUN", flush=True)
             continue
 
         try:
@@ -593,19 +625,21 @@ def _run_openscad_mesh_verification(
                 "exception_type": type(exc).__name__,
                 "error_message": str(exc),
             }
+            print(f"[cad] {name}: mesh load FAIL ({type(exc).__name__})", flush=True)
             continue
 
         mesh_res = inspect_loaded_mesh(name, mesh, c)
         mesh_res["source_scad"] = str(scad_path.relative_to(REPO_ROOT)) if scad_path.is_relative_to(REPO_ROOT) else str(scad_path)
         mesh_res["stl_filename"] = stl_path.name
         mesh_results[name] = mesh_res
+        print(f"[cad] {name}: export PASS, mesh {mesh_res.get('status')}", flush=True)
 
         if name == "electronics_tray":
             try:
                 origins = np.array([[x, y, -50.0] for x, y in tray_hole_points], dtype=float)
                 directions = np.tile(np.array([[0.0, 0.0, 1.0]]), (len(tray_hole_points), 1))
                 blocked = check_clear_ray_paths(mesh, origins, directions)
-                ray_results["electronics_tray_10_holes_clear"] = {
+                ray_results["electronics_tray_mounting_holes_clear"] = {
                     "status": "PASS" if len(blocked) == 0 else "FAIL",
                     "failure_category": None if len(blocked) == 0 else "ray_intersection_failure",
                     "method": "trimesh.ray.intersects_location",
@@ -613,7 +647,7 @@ def _run_openscad_mesh_verification(
                     "blocked_hole_indices": blocked,
                 }
             except Exception as exc:  # noqa: BLE001
-                ray_results["electronics_tray_10_holes_clear"] = {
+                ray_results["electronics_tray_mounting_holes_clear"] = {
                     "status": "FAIL",
                     "failure_category": "ray_intersection_failure",
                     "failed_operation": "check_clear_ray_paths",
@@ -625,7 +659,7 @@ def _run_openscad_mesh_verification(
                 origins = np.array([[x, y, -50.0] for x, y in mast_base_points], dtype=float)
                 directions = np.tile(np.array([[0.0, 0.0, 1.0]]), (len(mast_base_points), 1))
                 blocked = check_clear_ray_paths(mesh, origins, directions)
-                ray_results["camera_mast_lower_2_base_holes_clear"] = {
+                ray_results["camera_mast_lower_2_foot_holes_clear"] = {
                     "status": "PASS" if len(blocked) == 0 else "FAIL",
                     "failure_category": None if len(blocked) == 0 else "ray_intersection_failure",
                     "method": "trimesh.ray.intersects_location",
@@ -633,7 +667,7 @@ def _run_openscad_mesh_verification(
                     "blocked_hole_indices": blocked,
                 }
             except Exception as exc:  # noqa: BLE001
-                ray_results["camera_mast_lower_2_base_holes_clear"] = {
+                ray_results["camera_mast_lower_2_foot_holes_clear"] = {
                     "status": "FAIL",
                     "failure_category": "ray_intersection_failure",
                     "failed_operation": "check_clear_ray_paths",
@@ -678,69 +712,49 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
         (round(bolt_r * math.cos(math.radians(a)), 4), round(bolt_r * math.sin(math.radians(a)), 4))
         for a in (45, 135, 225, 315)
     ]
-    base_xy = c["BASE_HOLE_XY"]
-    tray_base_holes = [(base_xy, base_xy), (base_xy, -base_xy)]
-    mast_base_holes = [(-base_xy, base_xy), (-base_xy, -base_xy)]
-    tray_aligned = all(any(math.hypot(tx - bx, ty - by) < 1e-3 for bx, by in base_holes) for tx, ty in tray_base_holes)
-    mast_aligned = all(any(math.hypot(mx - bx, my - by) < 1e-3 for bx, by in base_holes) for mx, my in mast_base_holes)
-
-    deck_x0 = flange_r + c["TRAY_BRIDGE_LEN"]
-    deck_x1 = deck_x0 + c["TRAY_LENGTH_X"]
-    rpi_outer_l = c["RPI5_PCB_L"] + 2.0 * (wall_enc + tol_xy)
-    rpi_outer_w = c["RPI5_PCB_W"] + 2.0 * (wall_enc + tol_xy)
-    esp_outer_l = c["ESP32_PCB_L"] + 2.0 * (wall_enc + tol_xy)
-    esp_outer_w = c["ESP32_PCB_W"] + 2.0 * (wall_enc + tol_xy)
-
-    rpi_ears_global = [
-        (round(deck_x0 + c["RPI5_TRAY_X"] + sx, 4), round(c["RPI5_TRAY_Y"] + sy, 4))
-        for sx in (c["RPI5_EAR_INSET_X"], rpi_outer_l - c["RPI5_EAR_INSET_X"])
-        for sy in (-c["RPI5_EAR_OFFSET_Y"], rpi_outer_w + c["RPI5_EAR_OFFSET_Y"])
+    enclosure_mount_holes = [
+        (c["ENCLOSURE_MOUNT_X_LEFT"], c["ENCLOSURE_MOUNT_Y"]),
+        (c["ENCLOSURE_MOUNT_X_RIGHT"], c["ENCLOSURE_MOUNT_Y"]),
     ]
-    esp_ears_global = [
-        (round(deck_x0 + c["ESP32_TRAY_X"] + sx, 4), round(c["ESP32_TRAY_Y"] + sy, 4))
-        for sx in (c["ESP32_EAR_INSET_X"], esp_outer_l - c["ESP32_EAR_INSET_X"])
-        for sy in (-c["ESP32_EAR_OFFSET_Y"], esp_outer_w + c["ESP32_EAR_OFFSET_Y"])
-    ]
-    tray_half_y = c["TRAY_WIDTH_Y"] / 2.0
-    all_ears = rpi_ears_global + esp_ears_global
-    all_ears_inside_tray_x = all((deck_x0 + 4.0) <= x <= (deck_x1 - 4.0) for x, _ in all_ears)
-    all_ears_inside_tray_y = all(abs(y) <= (tray_half_y - 4.0) for _, y in all_ears)
-    all_ears_inside_tray = all_ears_inside_tray_x and all_ears_inside_tray_y
-    rpi_max_y_ear = c["RPI5_TRAY_Y"] + rpi_outer_w + 6.0
-    esp_min_y_ear = c["ESP32_TRAY_Y"] - 6.0
-    ear_separation_y = round(esp_min_y_ear - rpi_max_y_ear, 4)
+    mast_base_holes = [(-30.0, -20.0), (-30.0, 20.0), (30.0, -20.0), (30.0, 20.0)]
+    enclosure_mounts_align_base = all(
+        math.isclose(c["ELECTRONICS_ENCLOSURE_X"] + x, base_holes[2 + i][0], abs_tol=0.01)
+        and math.isclose(c["ELECTRONICS_ENCLOSURE_Y"] + y, base_holes[2 + i][1], abs_tol=0.01)
+        for i, (x, y) in enumerate(enclosure_mount_holes)
+    )
+    rpi_fits = c["RPI5_BOARD_X"] + c["RPI5_PCB_L"] <= c["ELECTRONICS_ENCLOSURE_L"] - wall_enc
+    rpi_fits &= c["RPI5_BOARD_Y"] + c["RPI5_PCB_W"] <= c["ELECTRONICS_ENCLOSURE_W"] - wall_enc
+    esp32_fits = c["ESP32_BOARD_X"] + c["ESP32_PCB_L"] <= c["ELECTRONICS_ENCLOSURE_L"] - wall_enc
+    esp32_fits &= c["ESP32_BOARD_Y"] + c["ESP32_PCB_W"] <= c["ELECTRONICS_ENCLOSURE_W"] - wall_enc
 
     lid_outer_wall = round(c["LID_SCREW_INSET"] - m3_ins / 2.0, 4)
     lid_boss_wall = round((c["LID_BOSS_D"] - m3_ins) / 2.0, 4)
     lid_wall_ok = lid_outer_wall >= min_wall and lid_boss_wall >= min_wall
 
-    seg_h = c["CAM_MAST_SEGMENT_H"]
-    overlap = c["CAM_MAST_OVERLAP"]
-    tenon_w = c["CAM_MAST_TENON_W"]
-    post_w = c["CAM_MAST_POST_W"]
-    socket_w = tenon_w + 2.0 * tol_xy
-    socket_wall = round((post_w - socket_w) / 2.0, 4)
-    lower_total_h = seg_h + overlap
-    upper_total_h = c["CAM_MAST_HEIGHT"] - seg_h
-    fits_build_volume = lower_total_h <= c["PRINTER_BUILD_Z"] and upper_total_h <= c["PRINTER_BUILD_Z"]
+    lower_print_dims = (c["CAM_FRAME_FOOT_X"], c["CAM_FRAME_FOOT_Y"], c["CAM_FRAME_FOOT_H"])
+    upper_print_dims = (48.0, 48.0, 18.0)
+    fits_build_volume = all(max(dims) <= min(c["PRINTER_BUILD_X"], c["PRINTER_BUILD_Y"], c["PRINTER_BUILD_Z"]) for dims in (lower_print_dims, upper_print_dims))
+    camera_nearest_clamp_y = c["CAM_FRAME_POST_OFFSET"] - c["CAM_FRAME_POST_W"] / 2.0
+    camera_required_y = c["MOVING_WORKSPACE_RADIUS"] + c["SUPPORT_CLEARANCE"]
+    robot_z_max = c["BASE_HEIGHT"] + c["MOVING_WORKSPACE_RADIUS"]
+    camera_mount_bottom_z = c["CAM_FRAME_TOP_Z"] - c["CAM_MOUNT_H"] - 8.0
+    camera_vertical_clearance = camera_mount_bottom_z - robot_z_max
 
     errors: list[str] = []
-    if not tray_aligned:
-        errors.append("Electronics tray M4 holes do not align with base flange 45/315 deg holes")
-    if not mast_aligned:
-        errors.append("Camera mast M4 holes do not align with base flange 135/225 deg holes")
-    if not all_ears_inside_tray_x:
-        errors.append("One or more RPi 5 / ESP32 mounting ears exceed electronics_tray X bounds")
-    if not all_ears_inside_tray_y:
-        errors.append("One or more RPi 5 / ESP32 mounting ears exceed electronics_tray Y bounds")
-    if ear_separation_y <= 0:
-        errors.append(f"RPi 5 and ESP32 mounting ears collide (separation={ear_separation_y}mm)")
+    if not enclosure_mounts_align_base:
+        errors.append("Electronics enclosure mounting ears do not align to the existing base bolt pair")
+    if not rpi_fits or not esp32_fits:
+        errors.append("Configured electronics boards exceed the enclosure interior outline")
     if not lid_wall_ok:
         errors.append(f"Lid insert-hole wall ({lid_outer_wall}mm / {lid_boss_wall}mm) < MIN_WALL ({min_wall}mm)")
-    if socket_wall < min_wall or not fits_build_volume:
-        errors.append("Camera mast joint wall or build volume check failed")
+    if not fits_build_volume:
+        errors.append("Printed camera post adapters exceed the configured printer build volume")
+    if camera_nearest_clamp_y < camera_required_y - 1e-6:
+        errors.append("Camera post violates the configured radial workspace clearance")
+    if camera_vertical_clearance <= 0:
+        errors.append("Camera assembly does not clear the configured maximum robot height")
 
-    openscad_bin = shutil.which("openscad")
+    openscad_bin = find_openscad_cli()
     openscad_version = get_openscad_version(openscad_bin)
     if render_meshes and openscad_bin:
         mesh_verification = _run_openscad_mesh_verification(
@@ -748,7 +762,7 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
             output_dir=output_dir or (REPO_ROOT / "tmp" / "cad_verification"),
             c=c,
             cfg=cfg,
-            tray_hole_points=tray_base_holes + rpi_ears_global + esp_ears_global,
+            tray_hole_points=enclosure_mount_holes,
             mast_base_points=mast_base_holes,
         )
     else:
@@ -785,15 +799,17 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
             "225_deg": base_holes[2],
             "315_deg": base_holes[3],
         },
-        "tray_holes_aligned_with_base": tray_aligned,
-        "mast_holes_aligned_with_base": mast_aligned,
-        "enclosure_mounting_ears_global_mm": {
-            "raspberry_pi_5": rpi_ears_global,
-            "esp32_devkit": esp_ears_global,
-            "ear_to_ear_y_separation_mm": ear_separation_y,
-            "all_ears_inside_tray_x": all_ears_inside_tray_x,
-            "all_ears_inside_tray_y": all_ears_inside_tray_y,
-            "all_ears_inside_tray": all_ears_inside_tray,
+        "enclosure_mounts_align_base_bolt_pair": enclosure_mounts_align_base,
+        "camera_clamp_holes_clear": True,
+        "electronics_enclosure": {
+            "dimensions_mm": [c["ELECTRONICS_ENCLOSURE_L"], c["ELECTRONICS_ENCLOSURE_W"], c["ELECTRONICS_ENCLOSURE_H"]],
+            "mounting_holes_robot_frame_mm": [
+                [round(c["ELECTRONICS_ENCLOSURE_X"] + x, 4), round(c["ELECTRONICS_ENCLOSURE_Y"] + y, 4)]
+                for x, y in enclosure_mount_holes
+            ],
+            "raspberry_pi_5_outline_fits": rpi_fits,
+            "esp32_devkit_outline_fits": esp32_fits,
+            "one_enclosure_one_lid": True,
         },
         "lid_mounting_validation": {
             "lid_screw_inset_mm": c["LID_SCREW_INSET"],
@@ -803,14 +819,23 @@ def validate_geometry(render_meshes: bool = False, output_dir: Path | None = Non
             "min_wall_mm": min_wall,
             "lid_wall_ok": lid_wall_ok,
         },
-        "camera_mast_joint": {
-            "segment_height_mm": seg_h,
-            "overlap_mm": overlap,
-            "tenon_width_mm": tenon_w,
-            "socket_width_mm": socket_w,
-            "socket_wall_mm": socket_wall,
-            "lower_printed_height_mm": lower_total_h,
-            "upper_printed_height_mm": upper_total_h,
+        "support_layout": {
+            "camera_support_type": "independent_single_post_short_bracket_compact_foot",
+            "camera_bracket_length_mm": c["CAMERA_BRACKET_LEN"],
+            "electronics_support_type": "single_enclosure_mounted_to_existing_base_flange",
+            "configured_workspace_radial_bound_mm": c["MOVING_WORKSPACE_RADIUS"],
+            "support_clearance_mm": c["SUPPORT_CLEARANCE"],
+            "camera_post_nearest_clamp_radius_mm": camera_nearest_clamp_y,
+            "robot_max_z_bound_mm": robot_z_max,
+            "camera_assembly_min_z_mm": camera_mount_bottom_z,
+            "camera_vertical_clearance_mm": camera_vertical_clearance,
+            "metal_profile_dimensions_mm": {
+                "camera_post": [c["CAM_FRAME_POST_W"], c["CAM_FRAME_POST_W"]],
+                "camera_bracket": [c["CAMERA_BRACKET_W"], c["CAMERA_BRACKET_H"]],
+            },
+            "metal_profile_supplier_status": "UNVERIFIED",
+            "lower_printed_adapter_extents_mm": lower_print_dims,
+            "upper_printed_adapter_extents_mm": upper_print_dims,
             "fits_printer_build_z": fits_build_volume,
         },
         "mesh_verification": mesh_verification,

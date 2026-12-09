@@ -8,7 +8,7 @@
 namespace vision_x {
 
 enum class SafetyState : uint8_t {
-  DISABLED = 0,
+  DISARMED = 0,
   ENABLED = 1,
   ESTOPPED = 2,
   FAULTED = 3,
@@ -66,7 +66,7 @@ class SafetyManager {
 
   void disable() {
     if (state_ == SafetyState::ENABLED) {
-      state_ = SafetyState::DISABLED;
+      state_ = SafetyState::DISARMED;
     }
   }
 
@@ -77,13 +77,13 @@ class SafetyManager {
 
   bool reset_fault() {
     if (!hw_estop_released_) return false;
-    state_ = SafetyState::DISABLED;
+    state_ = SafetyState::DISARMED;
     last_fault_ = SafetyFault::NONE;
     return true;
   }
 
  private:
-  SafetyState state_ = SafetyState::DISABLED;
+  SafetyState state_ = SafetyState::DISARMED;
   SafetyFault last_fault_ = SafetyFault::NONE;
   bool handshake_ok_ = false;
   bool config_valid_ = false;

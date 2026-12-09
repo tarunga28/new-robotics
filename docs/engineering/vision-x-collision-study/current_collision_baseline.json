@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "status": "FAIL_UNRESOLVED",
+  "fabrication_ready": false,
+  "source_artifact": "artifacts/cad_verification/final_collision_report.json",
+  "method": "Native OpenSCAD STL meshes; Manifold solid boolean; penetration threshold 0.01 mm^3",
+  "evaluated_poses": 375,
+  "penetration_events": 1875,
+  "contact_records": 834,
+  "continuous_swept_motion_verified": false,
+  "note": "This is a preserved diagnostic baseline, not a fresh validation. Do not interpret these collisions as resolved or the sampled grid as proof of continuous clearance.",
+  "pairs": [
+    {"component_a": "upper_arm", "component_b": "elbow_housing", "events": 375, "affected_sampled_poses": 375, "maximum_intersection_volume_mm3": 19830.960558197, "status": "UNRESOLVED_PENETRATION"},
+    {"component_a": "upper_arm", "component_b": "forearm", "events": 375, "affected_sampled_poses": 375, "maximum_intersection_volume_mm3": 20365.841869069, "status": "UNRESOLVED_PENETRATION"},
+    {"component_a": "elbow_housing", "component_b": "forearm", "events": 375, "affected_sampled_poses": 375, "maximum_intersection_volume_mm3": 13786.841035396, "status": "UNRESOLVED_PENETRATION"},
+    {"component_a": "gripper_body", "component_b": "gripper_left_finger", "events": 250, "affected_sampled_poses": 250, "maximum_intersection_volume_mm3": 150.002284678, "status": "UNRESOLVED_PENETRATION"},
+    {"component_a": "gripper_body", "component_b": "gripper_right_finger", "events": 250, "affected_sampled_poses": 250, "maximum_intersection_volume_mm3": 150.002267697, "status": "UNRESOLVED_PENETRATION"},
+    {"component_a": "gripper_left_finger", "component_b": "gripper_right_finger", "events": 250, "affected_sampled_poses": 250, "maximum_intersection_volume_mm3": 1220.694601191, "status": "UNRESOLVED_PENETRATION"}
+  ]
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { API_BASE_URL, ApiError, apiGet, apiPost } from "../lib/api/client";
 
 type SectionId =
@@ -9,6 +9,7 @@ type SectionId =
   | "detection"
   | "calibration"
   | "robot"
+  | "mechanical"
   | "kinematics"
   | "motion"
   | "simulation"
@@ -24,6 +25,7 @@ const NAV_ITEMS: { id: SectionId; label: string }[] = [
   { id: "detection", label: "3. Object Detection" },
   { id: "calibration", label: "4. Calibration" },
   { id: "robot", label: "5. Robot Model" },
+  { id: "mechanical", label: "5a. Mechanical Collision Baseline" },
   { id: "kinematics", label: "6. Kinematics" },
   { id: "motion", label: "7. Motion Planning" },
   { id: "simulation", label: "8. Simulation" },
@@ -40,6 +42,7 @@ const SECTION_ENDPOINTS: Record<SectionId, string> = {
   detection: "/vision/detection/status",
   calibration: "/vision/calibration/status",
   robot: "/robot/info",
+  mechanical: "/robot/collision-baseline",
   kinematics: "/kinematics/info",
   motion: "/motion/info",
   simulation: "/simulation/status",
@@ -71,7 +74,7 @@ export default function DashboardShell() {
   });
   const [sectionData, setSectionData] = useState<unknown>(null);
   const [actionResult, setActionResult] = useState<unknown>(null);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   const refreshHeader = useCallback(async () => {
@@ -120,9 +123,58 @@ export default function DashboardShell() {
   }, []);
 
   useEffect(() => {
-    refreshHeader();
-    fetchSection(active);
-  }, [active, fetchSection, refreshHeader]);
+    let cancelled = false;
+
+    const loadDashboard = async () => {
+      try {
+        const [health, sim, comm, safety] = await Promise.all([
+          apiGet<{ status: string }>("/health"),
+          apiGet<{ initialized?: boolean; running?: boolean }>("/simulation/status").catch(() => null),
+          apiGet<{ connection_state?: string; hardware_connected?: boolean; is_simulated?: boolean }>(
+            "/communication/status"
+          ).catch(() => null),
+          apiGet<{ estop_latched?: boolean }>("/actuators/safety/status").catch(() => null),
+        ]);
+        if (cancelled) return;
+        setHeader({
+          backendOnline: health.status === "ok",
+          simulationState: sim?.initialized ? (sim.running ? "running" : "initialized") : "stopped",
+          commState: comm?.is_simulated
+            ? `simulated (${comm.connection_state ?? "unknown"})`
+            : comm?.connection_state ?? "disconnected",
+          hardwareConnected: Boolean(comm?.hardware_connected),
+          estopLatched: Boolean(safety?.estop_latched),
+          lastUpdated: new Date().toISOString(),
+        });
+      } catch {
+        if (cancelled) return;
+        setHeader((previous) => ({
+          ...previous,
+          backendOnline: false,
+          hardwareConnected: false,
+          lastUpdated: new Date().toISOString(),
+        }));
+      }
+
+      try {
+        const data = await apiGet<unknown>(SECTION_ENDPOINTS[active]);
+        if (cancelled) return;
+        setSectionData(data);
+        setError(null);
+      } catch (err) {
+        if (cancelled) return;
+        setSectionData(null);
+        setError(err instanceof ApiError ? err.detail : "Failed to load section data.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void loadDashboard();
+    return () => {
+      cancelled = true;
+    };
+  }, [active]);
 
   const runAction = async (path: string, body?: unknown) => {
     setLoading(true);
@@ -148,7 +200,12 @@ export default function DashboardShell() {
             key={item.id}
             type="button"
             className={`nav-btn${active === item.id ? " active" : ""}`}
-            onClick={() => setActive(item.id)}
+            onClick={() => {
+              setLoading(true);
+              setError(null);
+              setActionResult(null);
+              setActive(item.id);
+            }}
           >
             {item.label}
           </button>

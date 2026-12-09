@@ -1,0 +1,2 @@
+# Optional companion interface; the Next.js dashboard remains the primary UI.
+streamlit>=1.68,<2.0

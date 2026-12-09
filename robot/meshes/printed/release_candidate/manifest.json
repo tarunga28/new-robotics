@@ -1,0 +1,68 @@
+{
+  "mechanical_print_status": "PARTIAL PRINT RELEASE",
+  "robot_assembly_status": "BLOCKED",
+  "fabrication_ready": false,
+  "inventory_export_count": 19,
+  "prior_22_to_current_19_consolidation": "The current unified electronics enclosure retains electronics_tray and replaces four separate Raspberry Pi/ESP32 case/lid export targets with one shared electronics_enclosure_lid; all other current identifiers are preserved.",
+  "classification_counts": {
+    "PRINT_RELEASE_CANDIDATE": 0,
+    "FIT_TEST_ONLY": 3,
+    "NOT_APPROVED": 16
+  },
+  "included_stls": [
+    "fit_test_only/electronics_enclosure_lid.stl",
+    "fit_test_only/electronics_tray.stl",
+    "fit_test_only/protective_cover.stl"
+  ],
+  "full_19_export_inventory": [
+    "base_housing.stl",
+    "base_mount.stl",
+    "base_servo_holder.stl",
+    "cable_holder.stl",
+    "camera_mast.stl",
+    "camera_mast_lower.stl",
+    "camera_mast_upper.stl",
+    "camera_mount.stl",
+    "elbow_housing.stl",
+    "electronics_enclosure_lid.stl",
+    "electronics_tray.stl",
+    "forearm.stl",
+    "gripper_body.stl",
+    "gripper_left_finger.stl",
+    "gripper_right_finger.stl",
+    "protective_cover.stl",
+    "shoulder_housing.stl",
+    "spacer.stl",
+    "upper_arm.stl"
+  ],
+  "assembly_preview_dimensions_mm": [
+    360.619,
+    602.6,
+    510.898
+  ],
+  "assembly_preview_dimensions_cm": [
+    36.062,
+    60.26,
+    51.09
+  ],
+  "assembly_preview_bounds_mm": [
+    [
+      -80.0,
+      -142.0,
+      -8.0
+    ],
+    [
+      280.619,
+      460.6,
+      502.898
+    ]
+  ],
+  "assembly_preview_stl_watertight": true,
+  "collision_result": {
+    "sampled_poses": 375,
+    "penetration_events": 0,
+    "contact_records": 619,
+    "result": "PASS"
+  },
+  "note": "Dimensions are for the current default CAD display pose and include the modeled camera assembly and electronics enclosure. They are not a swept envelope or a physical measurement."
+}

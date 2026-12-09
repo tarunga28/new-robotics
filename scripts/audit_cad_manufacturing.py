@@ -13,6 +13,8 @@ from typing import Any
 
 import yaml
 
+from validate_cad_geometry import find_openscad_cli
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CAD_DIR = REPO_ROOT / "robot" / "cad"
 PRINT_CFG_PATH = REPO_ROOT / "robot" / "config" / "3d_printing.yaml"
@@ -69,7 +71,7 @@ def main() -> int:
     with PRINT_CFG_PATH.open("r", encoding="utf-8") as fh:
         cfg = yaml.safe_load(fh)
 
-    openscad_bin = shutil.which("openscad")
+    openscad_bin = find_openscad_cli()
 
     # Verify STL export guard without --allow-provisional
     export_guard = subprocess.run(

@@ -52,3 +52,27 @@ def test_robot_validate_endpoint() -> None:
     assert payload["errors"] == []
     assert payload["warnings"] == []
     assert "VISION-X" in payload["summary"]
+
+
+def test_hardware_interfaces_are_configurable_and_physically_unknown() -> None:
+    response = client.get("/api/v1/robot/hardware-interfaces")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["physical_measurements_confirmed"] is False
+    assert payload["servo_standard"]["physical_measurement_status"] == "UNKNOWN"
+    assert payload["servo_gripper"]["physical_measurement_status"] == "UNKNOWN"
+    assert payload["bearing_main"]["physical_measurement_status"] == "UNKNOWN"
+    assert payload["shaft_main"]["physical_measurement_status"] == "UNKNOWN"
+    assert payload["camera_module"]["physical_measurement_status"] == "UNKNOWN"
+    assert payload["camera_support"]["physical_measurement_status"] == "UNKNOWN"
+
+
+def test_collision_baseline_api_keeps_unresolved_pairs_visible() -> None:
+    response = client.get("/api/v1/robot/collision-baseline")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["fabrication_ready"] is False
+    assert payload["penetration_events"] == 1875
+    assert payload["evaluated_poses"] == 375
+    assert len(payload["pairs"]) == 6
+    assert all(pair["status"] == "UNRESOLVED_PENETRATION" for pair in payload["pairs"])

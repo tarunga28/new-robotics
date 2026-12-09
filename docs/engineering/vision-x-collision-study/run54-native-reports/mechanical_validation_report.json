@@ -1,0 +1,655 @@
+{
+  "schema_version": "1.1",
+  "fabrication_ready": false,
+  "cad_fuse_epsilon_note": "OPENSCAD_CSG_FUSION_ONLY_NOT_MATING_CLEARANCE",
+  "summary": {
+    "total_interfaces": 16,
+    "pass_count": 10,
+    "unverified_count": 6,
+    "fail_count": 0,
+    "worst_case_interference_interfaces": [
+      "bearing_608zz_seat_fit",
+      "servo_pocket_dimensions",
+      "elbow_pivot_alignment",
+      "electronics_enclosure_lid_mating"
+    ],
+    "overall_cad_fit_status": "UNVERIFIED"
+  },
+  "tolerance_assumptions": {
+    "fdm_xy_half_band_mm": 0.15,
+    "fdm_z_half_band_mm": 0.1,
+    "status": "UNVERIFIED_ASSUMPTION",
+    "note": "Assumed desktop FDM tolerance band (+/-0.15 mm XY, +/-0.10 mm Z); requires physical test-coupon calibration."
+  },
+  "interfaces": [
+    {
+      "id": "shaft_to_bore_fit",
+      "components": [
+        "shoulder_housing",
+        "spacer",
+        "hardware_8mm_shaft"
+      ],
+      "interface_type": "cylindrical_sliding_fit",
+      "source_files": [
+        "robot/cad/arm/shoulder_housing.scad",
+        "robot/cad/accessories/spacer.scad"
+      ],
+      "nominal_dimensions_mm": 8.0,
+      "cad_derived_dimensions_mm": 8.2,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.2,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.02
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.2,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.02,
+        "worst_case_min_clearance_mm": 0.03,
+        "worst_case_max_clearance_mm": 0.37,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Verify 8mm metal shaft OD with micrometer and test-print bore"
+      ]
+    },
+    {
+      "id": "bearing_608zz_seat_fit",
+      "components": [
+        "base_housing",
+        "shoulder_housing",
+        "upper_arm",
+        "elbow_housing",
+        "forearm"
+      ],
+      "interface_type": "cylindrical_press_seat",
+      "source_files": [
+        "robot/cad/base/base_housing.scad",
+        "robot/cad/arm/shoulder_housing.scad"
+      ],
+      "nominal_dimensions_mm": 22.0,
+      "cad_derived_dimensions_mm": 22.15,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.15,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.01
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.15,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.01,
+        "worst_case_min_clearance_mm": -0.01,
+        "worst_case_max_clearance_mm": 0.31,
+        "possible_interference_at_worst_case": true
+      },
+      "cad_fit_result": "PASS",
+      "status": "UNVERIFIED",
+      "status_reason": "Possible worst-case interference (-0.01 mm) under unverified assumed FDM XY tolerance band (+/-0.15 mm); requires printer calibration or reaming.",
+      "remaining_physical_verification": [
+        "Test-fit physical 608ZZ bearing (22mm OD) in printed seat"
+      ]
+    },
+    {
+      "id": "servo_mounting_hole_alignment",
+      "components": [
+        "base_servo_holder",
+        "elbow_housing",
+        "servo_m1_m2_m3"
+      ],
+      "interface_type": "fastener_hole_pattern",
+      "source_files": [
+        "robot/cad/base/base_servo_holder.scad",
+        "robot/cad/arm/elbow_housing.scad"
+      ],
+      "nominal_dimensions_mm": 3.2,
+      "cad_derived_dimensions_mm": 3.5,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.3,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.15
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.3,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.15,
+        "worst_case_min_clearance_mm": 0.0,
+        "worst_case_max_clearance_mm": 0.6,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "UNVERIFIED",
+      "status_reason": "Hardware datasheet dimensions are unverified.",
+      "remaining_physical_verification": [
+        "Measure actual M1/M2/M3 servo flange hole spacing and diameter"
+      ]
+    },
+    {
+      "id": "servo_pocket_dimensions",
+      "components": [
+        "base_servo_holder",
+        "shoulder_housing",
+        "elbow_housing",
+        "gripper_body"
+      ],
+      "interface_type": "rectangular_pocket",
+      "source_files": [
+        "robot/cad/base/base_servo_holder.scad",
+        "robot/cad/gripper/gripper_body.scad"
+      ],
+      "nominal_dimensions_mm": 40.5,
+      "cad_derived_dimensions_mm": 40.75,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.25,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.15
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.25,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.15,
+        "worst_case_min_clearance_mm": -0.05,
+        "worst_case_max_clearance_mm": 0.55,
+        "possible_interference_at_worst_case": true
+      },
+      "cad_fit_result": "PASS",
+      "status": "UNVERIFIED",
+      "status_reason": "Hardware datasheet dimensions are unverified; worst-case interference possible.",
+      "remaining_physical_verification": [
+        "Measure actual M1\u2013M4 servo body L/W/H and horn offsets"
+      ]
+    },
+    {
+      "id": "screw_and_insert_bosses",
+      "components": [
+        "raspberry_pi_case",
+        "esp32_case",
+        "electronics_tray"
+      ],
+      "interface_type": "threaded_insert_and_clearance",
+      "source_files": [
+        "robot/cad/electronics/raspberry_pi_case.scad",
+        "robot/cad/electronics/esp32_case.scad"
+      ],
+      "nominal_dimensions_mm": 3.0,
+      "cad_derived_dimensions_mm": 3.3,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.3,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.05
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.3,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.05,
+        "worst_case_min_clearance_mm": 0.1,
+        "worst_case_max_clearance_mm": 0.5,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Verify physical M3 heat-set insert OD and pull-out strength in PETG/PLA"
+      ]
+    },
+    {
+      "id": "base_flange_alignment",
+      "components": [
+        "base_housing",
+        "base_mount",
+        "electronics_tray",
+        "camera_mast_lower"
+      ],
+      "interface_type": "coaxial_bolt_circle",
+      "source_files": [
+        "robot/cad/base/base_housing.scad",
+        "robot/cad/base/base_mount.scad"
+      ],
+      "nominal_dimensions_mm": 66.5,
+      "cad_derived_dimensions_mm": 66.5,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.3,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.05
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.3,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.05,
+        "worst_case_min_clearance_mm": 0.1,
+        "worst_case_max_clearance_mm": 0.5,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Verify M4 bolt engagement across base flange, tray, and mast tabs"
+      ]
+    },
+    {
+      "id": "shoulder_pivot_alignment",
+      "components": [
+        "shoulder_housing",
+        "upper_arm"
+      ],
+      "interface_type": "coaxial_clevis_pivot",
+      "source_files": [
+        "robot/cad/arm/shoulder_housing.scad",
+        "robot/cad/arm/upper_arm.scad"
+      ],
+      "nominal_dimensions_mm": 35.0,
+      "cad_derived_dimensions_mm": 35.5,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.5,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.15
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.5,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.15,
+        "worst_case_min_clearance_mm": 0.2,
+        "worst_case_max_clearance_mm": 0.8,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Verify printed clevis friction and bearing alignment at Z=110mm"
+      ]
+    },
+    {
+      "id": "elbow_pivot_alignment",
+      "components": [
+        "upper_arm",
+        "elbow_housing",
+        "forearm"
+      ],
+      "interface_type": "coaxial_bearing_pivot",
+      "source_files": [
+        "robot/cad/arm/upper_arm.scad",
+        "robot/cad/arm/elbow_housing.scad",
+        "robot/cad/arm/forearm.scad"
+      ],
+      "nominal_dimensions_mm": 22.0,
+      "cad_derived_dimensions_mm": 22.15,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.15,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.01
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.15,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.01,
+        "worst_case_min_clearance_mm": -0.01,
+        "worst_case_max_clearance_mm": 0.31,
+        "possible_interference_at_worst_case": true
+      },
+      "cad_fit_result": "PASS",
+      "status": "UNVERIFIED",
+      "status_reason": "Possible worst-case interference (-0.01 mm) under unverified assumed FDM XY tolerance band (+/-0.15 mm); requires printer calibration or reaming.",
+      "remaining_physical_verification": [
+        "Verify coaxial elbow shaft alignment across upper arm, elbow housing, and forearm"
+      ]
+    },
+    {
+      "id": "forearm_wrist_mounting",
+      "components": [
+        "forearm",
+        "gripper_body"
+      ],
+      "interface_type": "bolted_wrist_flange",
+      "source_files": [
+        "robot/cad/arm/forearm.scad",
+        "robot/cad/gripper/gripper_body.scad"
+      ],
+      "nominal_dimensions_mm": 3.0,
+      "cad_derived_dimensions_mm": 3.3,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.3,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.05
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.3,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.05,
+        "worst_case_min_clearance_mm": 0.1,
+        "worst_case_max_clearance_mm": 0.5,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Verify wrist M3 fastener stackup and gripper body seating"
+      ]
+    },
+    {
+      "id": "gripper_pivot_alignment",
+      "components": [
+        "gripper_body",
+        "gripper_left_finger",
+        "gripper_right_finger"
+      ],
+      "interface_type": "dual_finger_pivot_mimic",
+      "source_files": [
+        "robot/cad/gripper/gripper_body.scad",
+        "robot/cad/gripper/gripper_left_finger.scad"
+      ],
+      "nominal_dimensions_mm": 3.0,
+      "cad_derived_dimensions_mm": 3.3,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.3,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.05
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.3,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.05,
+        "worst_case_min_clearance_mm": 0.1,
+        "worst_case_max_clearance_mm": 0.5,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Verify physical gear/linkage mimic coupling between left and right fingers"
+      ]
+    },
+    {
+      "id": "finger_to_gripper_clearance",
+      "components": [
+        "gripper_left_finger",
+        "gripper_right_finger",
+        "gripper_body"
+      ],
+      "interface_type": "moving_finger_clearance",
+      "source_files": [
+        "robot/cad/gripper/gripper_left_finger.scad",
+        "robot/cad/gripper/gripper_right_finger.scad"
+      ],
+      "nominal_dimensions_mm": 10.0,
+      "cad_derived_dimensions_mm": 36.0,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 26.0,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.15
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 26.0,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.15,
+        "worst_case_min_clearance_mm": 25.7,
+        "worst_case_max_clearance_mm": 26.3,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Verify physical finger closing stop and TPU grip-pad thickness"
+      ]
+    },
+    {
+      "id": "camera_mounting_interface",
+      "components": [
+        "camera_mount",
+        "camera_mast_upper",
+        "hardware_camera_module"
+      ],
+      "interface_type": "pcb_bracket_mount",
+      "source_files": [
+        "robot/cad/electronics/camera_mount.scad",
+        "robot/cad/electronics/camera_mast.scad"
+      ],
+      "nominal_dimensions_mm": 2.5,
+      "cad_derived_dimensions_mm": 2.8,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.3,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.15
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.3,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.15,
+        "worst_case_min_clearance_mm": 0.0,
+        "worst_case_max_clearance_mm": 0.6,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "UNVERIFIED",
+      "status_reason": "Hardware datasheet dimensions are unverified.",
+      "remaining_physical_verification": [
+        "Measure actual camera module PCB hole spacing and lens clearance"
+      ]
+    },
+    {
+      "id": "camera_mast_tenon_socket_fit",
+      "components": [
+        "camera_mast_lower",
+        "camera_mast_upper"
+      ],
+      "interface_type": "square_tenon_socket_joint",
+      "source_files": [
+        "robot/cad/electronics/camera_mast.scad"
+      ],
+      "nominal_dimensions_mm": 10.0,
+      "cad_derived_dimensions_mm": 10.5,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.5,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.15
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.5,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.15,
+        "worst_case_min_clearance_mm": 0.2,
+        "worst_case_max_clearance_mm": 0.8,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Test-fit printed 10mm tenon into 10.5mm socket and tighten 2x M3 cross-bolts"
+      ]
+    },
+    {
+      "id": "camera_mast_segment_alignment",
+      "components": [
+        "camera_mast_lower",
+        "camera_mast_upper"
+      ],
+      "interface_type": "coaxial_cross_bolt_lock",
+      "source_files": [
+        "robot/cad/electronics/camera_mast.scad"
+      ],
+      "nominal_dimensions_mm": 3.0,
+      "cad_derived_dimensions_mm": 3.3,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.3,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.05
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.3,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.05,
+        "worst_case_min_clearance_mm": 0.1,
+        "worst_case_max_clearance_mm": 0.5,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Verify verticality and mast deflection under camera weight"
+      ]
+    },
+    {
+      "id": "electronics_enclosure_lid_mating",
+      "components": [
+        "raspberry_pi_case",
+        "raspberry_pi_lid",
+        "esp32_case",
+        "esp32_lid"
+      ],
+      "interface_type": "stepped_lid_lip_and_m3_bosses",
+      "source_files": [
+        "robot/cad/electronics/raspberry_pi_case.scad",
+        "robot/cad/electronics/esp32_case.scad"
+      ],
+      "nominal_dimensions_mm": 0.25,
+      "cad_derived_dimensions_mm": 0.25,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.25,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.15
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.25,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.15,
+        "worst_case_min_clearance_mm": -0.05,
+        "worst_case_max_clearance_mm": 0.55,
+        "possible_interference_at_worst_case": true
+      },
+      "cad_fit_result": "PASS",
+      "status": "UNVERIFIED",
+      "status_reason": "Possible worst-case interference (-0.05 mm) under unverified assumed FDM XY tolerance band (+/-0.15 mm); requires printer calibration or reaming.",
+      "remaining_physical_verification": [
+        "Verify lid snap/screw seating and ventilation airflow with powered RPi 5"
+      ]
+    },
+    {
+      "id": "electronics_tray_mounting_points",
+      "components": [
+        "electronics_tray",
+        "raspberry_pi_case",
+        "esp32_case"
+      ],
+      "interface_type": "coaxial_m3_ear_mount",
+      "source_files": [
+        "robot/cad/electronics/electronics_tray.scad"
+      ],
+      "nominal_dimensions_mm": 3.0,
+      "cad_derived_dimensions_mm": 3.3,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.3,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.05
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.3,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.05,
+        "worst_case_min_clearance_mm": 0.1,
+        "worst_case_max_clearance_mm": 0.5,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Verify physical RPi 5 (4GB) and ESP32 DevKit USB-serial cable clearance on tray"
+      ]
+    }
+  ],
+  "cable_routing_and_electronics": {
+    "upper_arm_ports_mm": {
+      "port_diameter_mm": 8.0,
+      "min_remaining_flange_mm": 13.5,
+      "status": "PASS"
+    },
+    "forearm_ports_mm": {
+      "port_diameter_mm": 8.0,
+      "min_remaining_flange_mm": 11.0,
+      "status": "PASS"
+    },
+    "cable_bend_radius_and_flexibility": {
+      "status": "UNVERIFIED",
+      "reason": "Actual servo wire gauge, jacket stiffness, and minimum bend radius are unavailable."
+    },
+    "electronics_enclosure_clearances": {
+      "rpi5_board_clearance_mm": 0.25,
+      "esp32_board_clearance_mm": 0.25,
+      "status": "UNVERIFIED",
+      "reason": "Documented nominal board outlines fit CAD pockets; physical USB/power connector clearance requires hardware test."
+    }
+  }
+}

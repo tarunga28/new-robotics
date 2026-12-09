@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 
 class ConfigurationError(ValueError):
@@ -51,6 +52,7 @@ class Settings:
     api_prefix: str
     backend_port: int
     allowed_origins: tuple[str, ...]
+    database_path: Path
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -64,6 +66,12 @@ class Settings:
         default_origins = ("http://localhost:3000", "http://127.0.0.1:3000")
         raw_origins = os.getenv("ALLOWED_ORIGINS") or os.getenv("FRONTEND_ORIGIN")
         allowed_origins = _parse_origins(raw_origins, default_origins)
+        repo_root = Path(__file__).resolve().parents[3]
+        raw_database_path = os.getenv("DATABASE_PATH", "backend/data/vision_x.sqlite3").strip()
+        database_path = Path(raw_database_path).expanduser()
+        if not database_path.is_absolute():
+            database_path = repo_root / database_path
+        database_path = database_path.resolve()
 
         return cls(
             app_name=app_name,
@@ -72,6 +80,7 @@ class Settings:
             api_prefix=api_prefix,
             backend_port=backend_port,
             allowed_origins=allowed_origins,
+            database_path=database_path,
         )
 
 

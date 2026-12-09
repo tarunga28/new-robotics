@@ -1,0 +1,34 @@
+{
+  "shoulder_pivot_mm": [
+    0.0,
+    0.0,
+    110.0
+  ],
+  "component_outer_radius_bounds_mm": {
+    "shoulder_housing": 75.00002858999456,
+    "protective_cover": 76.71273265848701,
+    "upper_arm": 163.87952892292557,
+    "cable_holder": 93.16785926487739,
+    "spacer": 26.44333659213602,
+    "elbow_housing": 188.58616980214543,
+    "forearm": 281.7193987231949,
+    "gripper_body": 323.8748219369606,
+    "gripper_left_finger": 365.59203508459177,
+    "gripper_right_finger": 365.59203508459177
+  },
+  "global_outer_radius_bound_mm": 365.59203508459177,
+  "margin_mm": 50.0,
+  "hypothetical_electronics_translation_mm": [
+    376.56943508459176,
+    0.0,
+    0.0
+  ],
+  "hypothetical_electronics_min_world_x_mm": 415.59203508459177,
+  "interpretation": "Conservative analytical mesh-vertex bound, valid for arbitrary rigid joint angles; not a workspace boundary or collision check between robot links.",
+  "limitations": [
+    "The bound assumes the CAD assembly hierarchy and supplied STLs are correct.",
+    "Cables, tools, hardware, floor, fixtures, fasteners and deflection are excluded.",
+    "Electronics support and base-flange attachment must be redesigned and verified; the suggested translation is not a mounting design.",
+    "No visibility, optics, load, contact, manufacturing, or continuous self-collision proof is provided."
+  ]
+}

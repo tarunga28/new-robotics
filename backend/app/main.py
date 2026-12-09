@@ -2,9 +2,11 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.pick_place.task_store import TaskStoreError
 
 
 def create_app() -> FastAPI:
@@ -13,8 +15,10 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "VISION-X vision-guided 4-servo robotic arm backend API. "
-            "Part 1 provides the core service foundation and health check."
+            "VISION-X vision-guided four-actuator robotic arm API covering robot state, "
+            "kinematics, motion planning, simulation, vision, serial communication, safety, "
+            "calibration, pick-and-place, and system diagnostics. Physical actuator execution "
+            "remains disabled by default until explicitly configured and safety-validated."
         ),
         docs_url="/docs",
         redoc_url="/redoc",
@@ -29,6 +33,13 @@ def create_app() -> FastAPI:
     )
 
     application.include_router(api_router, prefix=settings.api_prefix)
+
+    @application.exception_handler(TaskStoreError)
+    async def task_store_error_handler(_, exc: TaskStoreError) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Task history storage is unavailable.", "error": str(exc)},
+        )
 
     @application.get("/", tags=["root"], summary="API root")
     def root() -> dict[str, str]:

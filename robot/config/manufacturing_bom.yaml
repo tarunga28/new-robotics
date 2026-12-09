@@ -1,5 +1,5 @@
 # VISION-X Manufacturing Bill of Materials (BOM)
-# Categories: 3D_PRINT | PURCHASE | METAL_HARDWARE | OPTIONAL
+# Categories: 3D_PRINT | PURCHASE_ELECTRONICS | PURCHASE_METAL_HARDWARE | OPTIONAL
 # Unknown dimensions, masses, filament usage, and prices are explicitly marked TBD.
 
 metadata:
@@ -8,6 +8,10 @@ metadata:
   fabrication_ready: false
   currency: TBD
   cost_estimation_status: INCOMPLETE_PENDING_SUPPLIER_QUOTES
+  manufacturing_classifications:
+    - 3D_PRINT
+    - PURCHASE_ELECTRONICS
+    - PURCHASE_METAL_HARDWARE
 
 components:
   # --- 3D_PRINT (16 unique designs) ---
@@ -122,26 +126,26 @@ components:
     supplier_spec: "robot/cad/gripper/gripper_right_finger.scad"
     verification_status: UNVERIFIED
   - part_id: VX-3DP-011
-    part_name: Raspberry Pi 5 Enclosure
+    part_name: Single Electronics Enclosure Base (Pi 5 + ESP32)
     quantity: 1
     manufacturing_method: 3D_PRINT
     material: PETG
-    dimensions: "Parametric to 85mm x 56mm PCB (UNVERIFIED)"
+    dimensions: "160mm x 76mm x 42mm; includes rear base-mount ears (provisional CAD)"
     estimated_mass_g: TBD
     estimated_filament_g: TBD
     estimated_price: TBD
-    supplier_spec: "robot/cad/electronics/raspberry_pi_case.scad"
+    supplier_spec: "robot/cad/electronics/electronics_tray.scad::electronics_enclosure_base"
     verification_status: UNVERIFIED
   - part_id: VX-3DP-012
-    part_name: ESP32 DevKit Enclosure
+    part_name: Single Electronics Enclosure Lid
     quantity: 1
     manufacturing_method: 3D_PRINT
     material: PETG
-    dimensions: "Parametric to 55mm x 28mm PCB (UNVERIFIED)"
+    dimensions: "160mm x 76mm x 2.8mm (provisional CAD)"
     estimated_mass_g: TBD
     estimated_filament_g: TBD
     estimated_price: TBD
-    supplier_spec: "robot/cad/electronics/esp32_case.scad"
+    supplier_spec: "robot/cad/electronics/electronics_tray.scad::electronics_enclosure_lid"
     verification_status: UNVERIFIED
   - part_id: VX-3DP-013
     part_name: Camera Mounting Bracket
@@ -188,33 +192,33 @@ components:
     supplier_spec: "robot/cad/accessories/spacer.scad"
     verification_status: UNVERIFIED
   - part_id: VX-3DP-017
-    part_name: Connected Electronics Mounting Tray (RPi 5 + ESP32)
+    part_name: Camera Post Foot Socket
     quantity: 1
     manufacturing_method: 3D_PRINT
     material: PETG
-    dimensions: "132mm x 120mm x 6mm (provisional)"
+    dimensions: "90mm x 70mm x 8mm compact foot socket (nominal CAD)"
     estimated_mass_g: TBD
     estimated_filament_g: TBD
     estimated_price: TBD
-    supplier_spec: "robot/cad/electronics/electronics_tray.scad"
+    supplier_spec: "robot/cad/electronics/camera_mast.scad::camera_mast_lower"
     verification_status: UNVERIFIED
   - part_id: VX-3DP-018
-    part_name: Fixed Workspace Camera Mast (2-Section Split + Base Gusset)
+    part_name: Camera Bracket Clamp
     quantity: 1
     manufacturing_method: 3D_PRINT
     material: PETG
-    dimensions: "2x 160mm segments (320mm total) x 18mm post + bolted base bridge (provisional, UNVERIFIED)"
+    dimensions: "48mm x 48mm x 18mm for configurable 20mm square bracket (nominal CAD)"
     estimated_mass_g: TBD
     estimated_filament_g: TBD
     estimated_price: TBD
     supplier_spec: "robot/cad/electronics/camera_mast.scad"
-    verification_status: UNVERIFIED
+    verification_status: UNVERIFIED_PROFILE_AND_HARDWARE_FIT
 
   # --- PURCHASE (Electronics, Actuators, Safety) ---
   - part_id: VX-PUR-001
     part_name: Raspberry Pi 5 (4GB)
     quantity: 1
-    manufacturing_method: PURCHASE
+    manufacturing_method: PURCHASE_ELECTRONICS
     material: Electronics
     dimensions: "85mm x 56mm"
     estimated_mass_g: TBD
@@ -225,7 +229,7 @@ components:
   - part_id: VX-PUR-002
     part_name: ESP32 DevKit
     quantity: 1
-    manufacturing_method: PURCHASE
+    manufacturing_method: PURCHASE_ELECTRONICS
     material: Electronics
     dimensions: "TBD (verify exact board variant)"
     estimated_mass_g: TBD
@@ -236,7 +240,7 @@ components:
   - part_id: VX-PUR-003
     part_name: High-Torque Servo Motors (M1 Base, M2 Shoulder, M3 Elbow)
     quantity: 3
-    manufacturing_method: PURCHASE
+    manufacturing_method: PURCHASE_ELECTRONICS
     material: Electromechanical
     dimensions: "TBD (standard metal-gear servo)"
     estimated_mass_g: TBD
@@ -247,7 +251,7 @@ components:
   - part_id: VX-PUR-004
     part_name: Gripper Servo Motor (M4)
     quantity: 1
-    manufacturing_method: PURCHASE
+    manufacturing_method: PURCHASE_ELECTRONICS
     material: Electromechanical
     dimensions: "TBD (micro/standard servo)"
     estimated_mass_g: TBD
@@ -258,7 +262,7 @@ components:
   - part_id: VX-PUR-005
     part_name: USB or Pi Camera Module
     quantity: 1
-    manufacturing_method: PURCHASE
+    manufacturing_method: PURCHASE_ELECTRONICS
     material: Electronics
     dimensions: "TBD"
     estimated_mass_g: TBD
@@ -269,7 +273,7 @@ components:
   - part_id: VX-PUR-006
     part_name: Regulated Servo Power Supply & Pi 5 Power Supply
     quantity: 1
-    manufacturing_method: PURCHASE
+    manufacturing_method: PURCHASE_ELECTRONICS
     material: Electrical
     dimensions: "TBD"
     estimated_mass_g: TBD
@@ -280,7 +284,7 @@ components:
   - part_id: VX-PUR-007
     part_name: Physical Emergency-Stop Switch (Hardware Power Disconnect)
     quantity: 1
-    manufacturing_method: PURCHASE
+    manufacturing_method: PURCHASE_ELECTRONICS
     material: Electrical Safety
     dimensions: "TBD"
     estimated_mass_g: TBD
@@ -291,7 +295,7 @@ components:
   - part_id: VX-PUR-008
     part_name: Fuses, Fuse Holders, Electrical Connectors & Wiring Harness
     quantity: 1
-    manufacturing_method: PURCHASE
+    manufacturing_method: PURCHASE_ELECTRONICS
     material: Electrical
     dimensions: "TBD"
     estimated_mass_g: TBD
@@ -304,7 +308,7 @@ components:
   - part_id: VX-MTL-001
     part_name: Ball Bearings (Main Rotating Joints)
     quantity: 4
-    manufacturing_method: METAL_HARDWARE
+    manufacturing_method: PURCHASE_METAL_HARDWARE
     material: Chrome Steel
     dimensions: "608ZZ (22mm OD x 8mm ID x 7mm W) provisional"
     estimated_mass_g: TBD
@@ -315,7 +319,7 @@ components:
   - part_id: VX-MTL-002
     part_name: Metal Joint Shafts
     quantity: 3
-    manufacturing_method: METAL_HARDWARE
+    manufacturing_method: PURCHASE_METAL_HARDWARE
     material: Stainless Steel
     dimensions: "8mm diameter x TBD length"
     estimated_mass_g: TBD
@@ -326,7 +330,7 @@ components:
   - part_id: VX-MTL-003
     part_name: Metal Servo Horns (25T / Matching Spline)
     quantity: 4
-    manufacturing_method: METAL_HARDWARE
+    manufacturing_method: PURCHASE_METAL_HARDWARE
     material: Aluminium
     dimensions: "TBD (match selected servos)"
     estimated_mass_g: TBD
@@ -337,7 +341,7 @@ components:
   - part_id: VX-MTL-004
     part_name: M3/M4 Bolts, Locknuts, Washers & Heat-Set Brass Inserts
     quantity: 1
-    manufacturing_method: METAL_HARDWARE
+    manufacturing_method: PURCHASE_METAL_HARDWARE
     material: Stainless Steel / Brass
     dimensions: "M3 & M4 assortment"
     estimated_mass_g: TBD
@@ -345,7 +349,17 @@ components:
     estimated_price: TBD
     supplier_spec: "DIN 912 / ISO 4762 + brass heat-set inserts"
     verification_status: UNVERIFIED
-
+  - part_id: VX-MTL-005
+    part_name: Independent Camera Post and Short Bracket
+    quantity: 1
+    manufacturing_method: PURCHASE_METAL_HARDWARE
+    material: Aluminum extrusion and steel/aluminum foot plates
+    dimensions: "1x 20x20 post to 500mm camera datum; 1x 20x20 bracket x 100mm; exact tube sections and lengths to be selected"
+    estimated_mass_g: TBD
+    estimated_filament_g: 0
+    estimated_price: TBD
+    supplier_spec: "Select suitable metal post/bracket sections, joint fasteners and floor/bench anchoring after camera mass and stiffness check"
+    verification_status: UNVERIFIED_STRUCTURAL_AND_SUPPLIER
   # --- OPTIONAL ---
   - part_id: VX-OPT-001
     part_name: Internal Metal Reinforcement Rods / Aluminium Flat Bar (Upper Arm & Forearm)
@@ -372,9 +386,9 @@ components:
 
 summary:
   unique_printable_parts: 18
-  total_printable_quantity: 25
+  total_printable_quantity: 22
   unique_purchased_components: 8
-  unique_metal_hardware_items: 4
+  unique_metal_hardware_items: 5
   unique_optional_components: 2
   estimated_total_filament_g: TBD
   estimated_total_cost: TBD

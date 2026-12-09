@@ -18,6 +18,7 @@ from app.actuators.calibration import (
     save_servo_calibration,
     validate_calibration_bundle,
 )
+from tests.cpp_tools import cpp_compiler
 from app.actuators.safety import validate_movement_request, validate_trajectory_against_limits
 from app.motion import TrajectoryPlanner
 from app.robot import RobotConfig, load_urdf
@@ -146,7 +147,7 @@ int main() {
         encoding="utf-8",
     )
     subprocess.run(
-        ["g++", "-std=c++17", "-Wall", "-Wextra", f"-I{inc_dir}", str(cpp_src), "-o", str(cpp_bin)],
+        [cpp_compiler(), "-std=c++17", "-Wall", "-Wextra", f"-I{inc_dir}", str(cpp_src), "-o", str(cpp_bin)],
         check=True,
         capture_output=True,
         text=True,

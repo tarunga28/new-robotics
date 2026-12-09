@@ -16,15 +16,26 @@ from app.pick_place.object_selector import select_target_object
 from app.pick_place.task_config import PickPlaceConfig
 from app.pick_place.task_errors import ConcurrentTaskError, PickPlaceError, TaskExecutionError
 from app.pick_place.task_state_machine import PickPlaceStateMachine
+from app.pick_place.task_store import TaskStore, create_task_store
 from app.pick_place.task_types import DestinationSpec, PickPlaceState, TaskRecord
 from app.simulation import shared_simulation_engine
+from app.core.config import settings
 
 
 class PickPlaceTaskManager:
     """Coordinates planning, validation, MuJoCo simulation execution, and task history."""
 
-    def __init__(self, config: PickPlaceConfig = PickPlaceConfig()) -> None:
+    def __init__(
+        self,
+        config: PickPlaceConfig = PickPlaceConfig(),
+        *,
+        task_store: TaskStore | None = None,
+    ) -> None:
         self._config = config
+        self._task_store = task_store or create_task_store(
+            settings.database_path,
+            max_records=config.max_task_history,
+        )
         self._lock = threading.RLock()
         self._active_task_id: str | None = None
         self._cancel_requested = False
@@ -37,6 +48,9 @@ class PickPlaceTaskManager:
         return self._destinations
 
     def _store_task(self, rec: TaskRecord) -> None:
+        record = rec.to_dict()
+        record["transitions"] = list(rec.transitions)
+        self._task_store.save(record)
         if len(self._task_order) == self._task_order.maxlen:
             evicted = self._task_order.popleft()
             self._tasks.pop(evicted, None)
@@ -284,12 +298,11 @@ class PickPlaceTaskManager:
 
     def list_tasks(self) -> list[dict[str, Any]]:
         with self._lock:
-            return [self._tasks[tid].to_dict() for tid in reversed(self._task_order)]
+            return self._task_store.list_recent(self._task_order.maxlen or self._config.max_task_history)
 
     def get_task(self, task_id: str) -> dict[str, Any] | None:
         with self._lock:
-            rec = self._tasks.get(task_id)
-            return rec.to_dict() if rec else None
+            return self._task_store.get(task_id)
 
     def get_status(self) -> dict[str, Any]:
         with self._lock:
@@ -297,8 +310,14 @@ class PickPlaceTaskManager:
                 "active_task_id": self._active_task_id,
                 "execution_mode_default": "simulation",
                 "physical_execution_enabled": False,
-                "total_recorded_tasks": len(self._tasks),
+                "total_recorded_tasks": len(self._task_store.list_recent(self._task_order.maxlen or self._config.max_task_history)),
             }
+
+    def database_health(self) -> dict[str, Any]:
+        """Return task-history persistence health without exposing connection details."""
+        result = self._task_store.health()
+        result.pop("path", None)
+        return result
 
 
 shared_pick_place_manager = PickPlaceTaskManager()

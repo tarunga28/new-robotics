@@ -7,7 +7,7 @@ This directory contains editable, modular OpenSCAD (`.scad`) source files for th
 - `base/` — `base_housing.scad`, `base_mount.scad`, `base_servo_holder.scad`
 - `arm/` — `shoulder_housing.scad`, `upper_arm.scad`, `elbow_housing.scad`, `forearm.scad`
 - `gripper/` — `gripper_body.scad`, `gripper_left_finger.scad`, `gripper_right_finger.scad`
-- `electronics/` — `raspberry_pi_case.scad`, `esp32_case.scad`, `camera_mount.scad`
+- `electronics/` — one ventilated base-mounted enclosure in `electronics_tray.scad`, and the compact independent camera post in `camera_mast.scad` with `camera_mount.scad`
 - `accessories/` — `cable_holder.scad`, `protective_cover.scad`, `spacer.scad`
 - `assembly/vision_x_assembly.scad` — Full kinematic assembly preview.
 

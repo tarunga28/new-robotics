@@ -16,6 +16,7 @@ node_modules/
 dashboard/node_modules/
 dashboard/.next/
 dashboard/out/
+*.tsbuildinfo
 .next/
 out/
 npm-debug.log*
@@ -39,6 +40,10 @@ tmp/
 temp/
 captures/
 backend/captures/
+backend/data/*.sqlite3
+backend/data/*.sqlite3-*
+artifacts/
+robot/meshes/printed/first_test_batch/
 test-results/
 playwright-report/
 

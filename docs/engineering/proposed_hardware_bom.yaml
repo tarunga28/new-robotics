@@ -1,0 +1,186 @@
+schema_version: 1
+project: VISION-X
+document_status: proposed_shortlist_not_purchase_approval
+fabrication_ready: false
+payload_targets:
+  normal_g: 50
+  maximum_design_g: 75
+  stress_test_only_g: 100
+architecture:
+  compute: Raspberry Pi 5 4GB
+  controller: ESP32 DevKit over USB serial
+  independent_servo_count: 4
+  actuator_map:
+    M1: base
+    M2: shoulder
+    M3: elbow
+    M4: gripper
+  gripper_right_finger:
+    mechanically_coupled: true
+    mimic_multiplier: -1.0
+  forbidden: [fifth_actuator, PCA9685]
+  live_hardware_enabled_by_default: false
+
+items:
+  electronics_to_purchase:
+    - id: pi-compute
+      description: Raspberry Pi 5 (4GB), retain existing architecture
+      model: Raspberry Pi 5 4GB
+      quantity: 1
+      status: existing_architecture
+      operating_voltage: null
+      mass_g: null
+      price_inr: null
+      notes: Confirm physical board and enclosure revision; no mass or cost assumed.
+    - id: pi-psu
+      description: Compliant USB-C supply for Raspberry Pi 5
+      model: null
+      quantity: 1
+      status: candidate_specification
+      output: 5 V, 5 A capacity
+      mass_g: null
+      price_inr: null
+      notes: Select a genuine locally compatible supply; capacity is not measured Pi consumption.
+    - id: esp32-controller
+      description: ESP32 DevKit for USB serial control
+      model: ESP32-DevKitC-32E (V4 board; confirm revision)
+      quantity: 1
+      status: candidate_requires_board_confirmation
+      power_input: USB 5 V or documented board input, one path only
+      mass_g: null
+      price_inr: null
+      notes: Do not assume compatibility until installed firmware, USB connector and board revision are checked.
+    - id: camera
+      description: Raspberry Pi CSI camera candidate
+      model: Raspberry Pi Camera Module 3 variant TBD
+      quantity: 1
+      status: candidate_requires_optics_and_mount_verification
+      mass_g: null
+      price_inr: null
+      notes: Select lens/FOV and ribbon only after workspace and mount checks.
+    - id: servo-m1
+      description: M1 base servo
+      model: null
+      candidates: [Hitec MD141SH]
+      quantity: 1
+      status: unselected_no_continuous_rating_or_fit_verification
+      mass_g: null
+      price_inr: null
+    - id: servo-m2
+      description: M2 shoulder servo
+      model: null
+      candidates: [Hitec DB950SW]
+      quantity: 1
+      status: unselected_holding_duty_and_fit_unverified
+      mass_g: null
+      price_inr: null
+    - id: servo-m3
+      description: M3 elbow servo
+      model: null
+      rejected_candidates:
+        - model: Hitec HS-7955TG
+          reason: 175 degree maximum programmable travel is below 180.0004 degree model range.
+        - model: Hitec MD845WP
+          reason: 228.9 g and 66 x 32 x 62.1 mm; does not qualify for current provisional mount.
+      research_lead:
+        model: ROBOTIS XH430-W350-T
+        reason: Packet-controlled bus and physical fit are incompatible or unverified against current PWM architecture.
+      quantity: 1
+      status: no_qualified_candidate
+      mass_g: null
+      price_inr: null
+    - id: servo-m4
+      description: M4 gripper servo
+      model: null
+      candidates: [Hitec HS-5645MG]
+      quantity: 1
+      status: unselected_linkage_holding_force_and_fit_unverified
+      mass_g: null
+      price_inr: null
+    - id: servo-power
+      description: Separately regulated servo supply
+      model: null
+      quantity: 1
+      status: blocked_until_servo_voltage_and_measured_peak_current_are_known
+      output_voltage: null
+      output_current: null
+      mass_g: null
+      price_inr: null
+      notes: Do not use Pi, USB, GPIO or ESP32 power for servos.
+    - id: protection-and-estop
+      description: Branch protection, DC-rated latching E-stop and motor power disconnect
+      model: null
+      quantity: 1
+      status: blocked_until_rail_and_wiring_ratings_are_known
+      mass_g: null
+      price_inr: null
+      notes: Physical switch/disconnect must be independent of software E-stop; ratings TBD.
+
+  metal_mechanical_hardware:
+    - id: joint-bearings
+      description: Joint bearings
+      model: null
+      quantity: null
+      status: awaiting_load_and_fit_verification
+      provisional_cad_envelope: 22 mm OD, 8 mm ID, 7 mm width
+      mass_g: null
+      price_inr: null
+    - id: joint-shafts
+      description: Metal joint shaft(s)
+      model: null
+      quantity: null
+      status: awaiting_material_length_retention_and_fit_verification
+      provisional_cad_envelope: 8 mm diameter
+      mass_g: null
+      price_inr: null
+    - id: servo-horns
+      description: Metal horns compatible with selected servo spline and linkage
+      model: null
+      quantity: 4
+      status: blocked_until_servo_splines_and_loads_are_verified
+      mass_g: null
+      price_inr: null
+    - id: fasteners-inserts
+      description: Joint fasteners and heat-set inserts
+      model: null
+      quantity: null
+      status: awaiting_joint_load_grade_length_and_insert_verification
+      mass_g: null
+      price_inr: null
+    - id: camera-profile
+      description: Camera-post square profile and bracket stock
+      model: null
+      quantity: null
+      status: awaiting_section_wall_length_and_mount_verification
+      provisional_cad_envelope: 20 mm square profile
+      mass_g: null
+      price_inr: null
+    - id: electronics-mounting
+      description: Enclosure rails, standoffs and mounting hardware
+      model: null
+      quantity: null
+      status: awaiting_exact_boards_connectors_and_thermal_clearance
+      mass_g: null
+      price_inr: null
+
+  intended_3d_printed_components:
+    - id: printed-robot-parts
+      description: Existing CAD components only; do not treat as purchase items
+      model: Existing robot/cad designs
+      quantity: null
+      status: not_production_approved
+      fabrication_ready: false
+      mass_g: null
+      price_inr: null
+      notes: Physical interfaces and fabrication checks remain incomplete; no production print approval.
+
+  awaiting_measurement_or_verification:
+    - complete servo dimensions, flange/hole patterns, shaft heights, splines and compatible horns
+    - servo loaded torque-speed/current curves, continuous/holding torque, temperature and duty limits
+    - M3 usable travel greater than the model range with endpoint margin
+    - complete moving assembly masses and centers of gravity
+    - camera module, lens, FOV, ribbon route and mount
+    - bearing, shaft, retention, fastener and printed-fit validation
+    - measured peak current, voltage droop, wiring temperature and motion duty
+    - servo supply voltage/current, fuses, conductors, connectors and DC power disconnect ratings
+    - dated, credible India supplier prices for exact part numbers

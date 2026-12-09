@@ -162,7 +162,7 @@ cd firmware/esp32
 pio run
 ```
 
-In Part 1, the firmware only initializes serial output at 115200 baud and keeps all actuator control disabled.
+The current Part 11 firmware implements the four-actuator control path, bounded serial-frame parsing, and safety-gated PWM updates. At startup, servo outputs are initialized to zero; motion remains disabled until the controller's calibration, handshake, emergency-stop, and explicit-enable requirements are satisfied. The PlatformIO build verifies the firmware target compiles, but does not verify physical ESP32, servo, emergency-stop wiring, or motor operation.
 
 ## Testing Commands
 

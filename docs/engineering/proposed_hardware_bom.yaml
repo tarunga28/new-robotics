@@ -82,9 +82,11 @@ items:
           reason: 175 degree maximum programmable travel is below 180.0004 degree model range.
         - model: Hitec MD845WP
           reason: 228.9 g and 66 x 32 x 62.1 mm; does not qualify for current provisional mount.
+        - model: ROBOTIS XH430-W350-T
+          reason: Packet-controlled bus servo would require changing the fixed hobby-servo PWM architecture.
       research_lead:
-        model: ROBOTIS XH430-W350-T
-        reason: Packet-controlled bus and physical fit are incompatible or unverified against current PWM architecture.
+        model: DFRobot DSS-M15S (SER0044)
+        reason: Manufacturer documents 270 degree RC PWM travel, but mass, continuous/holding torque, loaded speed, exact CAD shaft alignment, horn fit, and physical clearance remain unverified; research only, not purchase-qualified.
       quantity: 1
       status: no_qualified_candidate
       mass_g: null

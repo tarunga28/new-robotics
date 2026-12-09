@@ -37,7 +37,7 @@ printer_build_volume_mm:
   x: 220.0
   y: 220.0
   z: 220.0
-  camera_mast_segment_height_mm: 160.0
+  camera_printed_adapter_max_extent_mm: 100.0
 
 robot_dimensions_mm:
   # Canonical URDF/MJCF kinematic dimensions (verified against vision_x.urdf)
@@ -67,6 +67,8 @@ hardware_interfaces_mm:
   # All physical hardware dimensions below are provisional templates (UNVERIFIED)
   servo_standard:
     status: UNVERIFIED
+    physical_measurement_status: UNKNOWN
+    configured_values_status: NOMINAL_TEMPLATE
     model: TBD
     body_length: 40.5
     body_width: 20.5
@@ -78,6 +80,8 @@ hardware_interfaces_mm:
     stall_torque_nm: TBD
   servo_gripper:
     status: UNVERIFIED
+    physical_measurement_status: UNKNOWN
+    configured_values_status: NOMINAL_TEMPLATE
     model: TBD
     body_length: 23.0
     body_width: 12.5
@@ -87,21 +91,33 @@ hardware_interfaces_mm:
     stall_torque_nm: TBD
   bearing_main:
     status: UNVERIFIED
+    physical_measurement_status: UNKNOWN
+    configured_values_status: NOMINAL_TEMPLATE
     type: 608ZZ_PROVISIONAL
     outer_diameter: 22.0
     inner_diameter: 8.0
     width: 7.0
   shaft_main:
     status: UNVERIFIED
+    physical_measurement_status: UNKNOWN
+    configured_values_status: NOMINAL_TEMPLATE
     diameter: 8.0
     material: stainless_steel_TBD
   fasteners:
     status: UNVERIFIED
+    physical_measurement_status: UNKNOWN
+    configured_values_status: NOMINAL_TEMPLATE
     m3_clearance_diameter: 3.3
     m3_insert_hole_diameter: 4.6
     m4_clearance_diameter: 4.3
     m4_insert_hole_diameter: 5.6
   electronics_enclosures:
+    unified_box:
+      status: PROVISIONAL_CAD_UNVERIFIED
+      dimensions_mm: [160.0, 76.0, 42.0]
+      mounting: existing_rear_pair_of_base_m4_bolt_circle
+      features: [single_lid, ventilation, pi5_hole_posts, adjustable_esp32_edge_guides, usb_power_access, cable_strain_relief]
+      validation_note: "Exact ESP32 DevKit variant, connectors, cable bend radius and cooling remain to be physically checked."
     raspberry_pi_5:
       status: UNVERIFIED
       pcb_length: 85.0
@@ -115,12 +131,26 @@ hardware_interfaces_mm:
       pcb_length: 55.0
       pcb_width: 28.0
       case_inner_height: 18.0
+      mounting_pattern: "Unverified; held by adjustable edge-guide rails until exact DevKit variant is measured."
     camera_module:
       status: UNVERIFIED
+      physical_measurement_status: UNKNOWN
+      configured_values_status: NOMINAL_TEMPLATE
       mount_width: 38.0
       mount_height: 38.0
       hole_spacing: 28.0
       hole_diameter: 2.5
+  camera_support:
+    status: UNVERIFIED
+    physical_measurement_status: UNKNOWN
+    configured_values_status: NOMINAL_CAD_ONLY
+    post_width: 20.0
+    frame_top_z: 500.0
+    bracket_length: 100.0
+    bracket_width: 20.0
+    bracket_height: 20.0
+    foot_dimensions: [90.0, 70.0, 8.0]
+    camera_tilt_degrees: 35.0
 
 material_profiles:
   PETG:
@@ -184,7 +214,7 @@ printable_components:
     infill_percent: 25
     supports_required: false
     orientation: bottom_face_on_bed
-    brim_required: true
+    brim_required: false
     estimated_print_time_min: TBD
     estimated_filament_g: TBD
     status: PROVISIONAL_TEMPLATE
@@ -314,30 +344,16 @@ printable_components:
     estimated_print_time_min: TBD
     estimated_filament_g: TBD
     status: PROVISIONAL_TEMPLATE
-  - id: raspberry_pi_case
-    cad_file: robot/cad/electronics/raspberry_pi_case.scad
+  - id: electronics_enclosure_lid
+    cad_file: robot/cad/electronics/electronics_tray.scad
     urdf_link: null
     material: PETG
     alternate_materials: [ASA]
     layer_height_mm: 0.20
-    wall_count: 3
+    wall_count: 4
     infill_percent: 20
     supports_required: false
-    orientation: bottom_face_on_bed
-    brim_required: false
-    estimated_print_time_min: TBD
-    estimated_filament_g: TBD
-    status: PROVISIONAL_TEMPLATE
-  - id: esp32_case
-    cad_file: robot/cad/electronics/esp32_case.scad
-    urdf_link: null
-    material: PETG
-    alternate_materials: [ASA]
-    layer_height_mm: 0.20
-    wall_count: 3
-    infill_percent: 20
-    supports_required: false
-    orientation: bottom_face_on_bed
+    orientation: top_face_down_on_bed
     brim_required: false
     estimated_print_time_min: TBD
     estimated_filament_g: TBD
@@ -407,22 +423,46 @@ printable_components:
     wall_count: 4
     infill_percent: 25
     supports_required: false
-    orientation: flat_bottom_on_bed
-    brim_required: true
+    orientation: enclosure_floor_down
+    brim_required: false
     estimated_print_time_min: TBD
     estimated_filament_g: TBD
     status: PROVISIONAL_TEMPLATE
-  - id: camera_mast
+    notes: Single base-mounted ventilated enclosure; one lid; Pi 5 hole posts and adjustable ESP32 edge rails. Verify port clearances with actual boards and cables.
+  - id: camera_mast_lower
     cad_file: robot/cad/electronics/camera_mast.scad
-    urdf_link: base_link
+    urdf_link: null
     material: PETG
-    alternate_materials: [ASA, Nylon]
+    alternate_materials: [ASA]
+    layer_height_mm: 0.20
+    wall_count: 5
+    infill_percent: 40
+    supports_required: false
+    orientation: flat_base_down_upright
+    brim_required: false
+    estimated_print_time_min: TBD
+    estimated_filament_g: TBD
+    status: PROVISIONAL_TEMPLATE
+    notes: Printed compact foot socket; purchased post width and retention details remain unverified.
+  - id: camera_mast_upper
+    cad_file: robot/cad/electronics/camera_mast.scad
+    urdf_link: null
+    material: PETG
+    alternate_materials: [ASA]
     layer_height_mm: 0.20
     wall_count: 4
     infill_percent: 30
     supports_required: false
-    orientation: side_flat_on_bed
-    brim_required: true
+    orientation: socket_face_down_upright
+    brim_required: false
     estimated_print_time_min: TBD
     estimated_filament_g: TBD
     status: PROVISIONAL_TEMPLATE
+    notes: Printed clamp for the short purchased bracket and adjustable camera plate.
+
+assembly_reference_components:
+  - id: camera_mast
+    cad_file: robot/cad/electronics/camera_mast.scad
+    export_for_collision_validation: true
+    physically_printable: false
+    description: "Composite preview/collision mesh containing purchased post and bracket plus printed interfaces."

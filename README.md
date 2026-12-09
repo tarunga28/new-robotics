@@ -112,11 +112,11 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 ## Frontend Installation
 
-From the `dashboard/` directory:
+Use Node.js 22 (the CI version; Next.js 16 requires Node.js 20.9 or later). From the `dashboard/` directory:
 
 ```bash
 cd dashboard
-npm install
+npm ci
 ```
 
 ## Frontend Startup
@@ -126,6 +126,18 @@ Development server:
 ```bash
 npm run dev
 ```
+
+## Optional Streamlit Interface
+
+The Next.js app remains the primary dashboard. A companion Streamlit UI is available for backend inspection and simulation-only pick-and-place workflows:
+
+```powershell
+python -m pip install -r dashboard/streamlit-requirements.txt
+$env:VISION_X_API_URL = "http://127.0.0.1:8000/api/v1"
+python -m streamlit run dashboard/streamlit_app.py
+```
+
+The FastAPI backend must be running first. The Streamlit interface never enables physical actuator execution.
 
 Production build:
 
@@ -153,4 +165,20 @@ Run backend tests from the `backend/` directory:
 ```bash
 cd backend
 python -m pytest -v
+```
+
+Run dashboard checks from `dashboard/`:
+
+```bash
+npm ci
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+Run the optional Streamlit interface smoke test from the repository root after installing its requirements:
+
+```powershell
+python -m pip install -r dashboard/streamlit-requirements.txt "pytest>=8,<9"
+python -m pytest dashboard/tests/test_streamlit_app.py -q
 ```

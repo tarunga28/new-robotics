@@ -12,6 +12,8 @@ from typing import Any
 
 import yaml
 
+from validate_cad_geometry import find_openscad_cli
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PRINT_CFG_PATH = REPO_ROOT / "robot" / "config" / "3d_printing.yaml"
 BOM_PATH = REPO_ROOT / "robot" / "config" / "manufacturing_bom.yaml"
@@ -20,7 +22,7 @@ MJCF_PATH = REPO_ROOT / "robot" / "mujoco" / "vision_x.xml"
 CAD_DIR = REPO_ROOT / "robot" / "cad"
 PRINTED_MESH_DIR = REPO_ROOT / "robot" / "meshes" / "printed"
 
-ALLOWED_BOM_METHODS = {"3D_PRINT", "PURCHASE", "METAL_HARDWARE", "OPTIONAL"}
+ALLOWED_BOM_METHODS = {"3D_PRINT", "PURCHASE_ELECTRONICS", "PURCHASE_METAL_HARDWARE", "OPTIONAL"}
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -196,7 +198,7 @@ def validate_all(
 
     # 8. STL / CAD tooling status
     stl_files = sorted(p.name for p in PRINTED_MESH_DIR.glob("*.stl")) if PRINTED_MESH_DIR.is_dir() else []
-    openscad_available = shutil.which("openscad") is not None
+    openscad_available = find_openscad_cli() is not None
     if not openscad_available:
         warnings.append("OpenSCAD CLI not installed; CAD rendering and STL export not executed.")
     if not stl_files:

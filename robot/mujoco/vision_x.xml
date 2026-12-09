@@ -42,6 +42,8 @@
     <body name="base_link" pos="0 0 0">
       <inertial pos="0 0 0.025" mass="0.45" diaginertia="0.00057 0.00057 0.00095"/>
       <geom name="base_geom" type="cylinder" pos="0 0 0.025" size="0.065 0.025" material="dark_chassis"/>
+      <!-- Fixed consolidated electronics enclosure; bounding box proxy only. -->
+      <geom name="electronics_enclosure_geom" type="box" pos="0 -0.104 0.029" size="0.08 0.038 0.021" material="arm_slate"/>
 
       <!-- M1: Base Rotation -->
       <body name="turret_link" pos="0 0 0.05">
@@ -70,15 +72,15 @@
               <!-- M4: Gripper Primary Finger -->
               <body name="gripper_left_finger_link" pos="0 0.018 0.03">
                 <joint name="gripper_joint" type="hinge" axis="1 0 0" limited="true" range="0.0 0.7854"/>
-                <inertial pos="0 0 0.025" mass="0.02" diaginertia="0.000005 0.000005 0.000001"/>
-                <geom name="gripper_left_finger_geom" type="box" pos="0 0 0.025" size="0.006 0.005 0.025" material="gripper_metal"/>
+                <inertial pos="0.00625 0 0.025" mass="0.02" diaginertia="0.000005 0.000005 0.000001"/>
+                <geom name="gripper_left_finger_geom" type="box" pos="0.00625 0 0.025" size="0.006 0.005 0.025" material="gripper_metal"/>
               </body>
 
               <!-- Coupled Gripper Mimic Finger (not an independent actuator) -->
               <body name="gripper_right_finger_link" pos="0 -0.018 0.03">
                 <joint name="gripper_mimic_joint" type="hinge" axis="1 0 0" limited="true" range="-0.7854 0.0"/>
-                <inertial pos="0 0 0.025" mass="0.02" diaginertia="0.000005 0.000005 0.000001"/>
-                <geom name="gripper_right_finger_geom" type="box" pos="0 0 0.025" size="0.006 0.005 0.025" material="gripper_metal"/>
+                <inertial pos="-0.00625 0 0.025" mass="0.02" diaginertia="0.000005 0.000005 0.000001"/>
+                <geom name="gripper_right_finger_geom" type="box" pos="-0.00625 0 0.025" size="0.006 0.005 0.025" material="gripper_metal"/>
               </body>
             </body>
           </body>

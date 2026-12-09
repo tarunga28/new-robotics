@@ -1,0 +1,10 @@
+# Native CAD export, mesh inspection, collision, and design-audit dependencies.
+# Version ranges match the existing GitHub Actions CAD verification job.
+PyYAML>=6.0
+numpy>=1.26,<3.0
+scipy>=1.11,<2.0
+rtree>=1.2.0
+trimesh>=4.0.0
+manifold3d>=3.0,<4
+pillow>=10.0.0
+pytest>=8,<9

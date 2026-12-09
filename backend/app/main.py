@@ -2,9 +2,11 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.pick_place.task_store import TaskStoreError
 
 
 def create_app() -> FastAPI:
@@ -29,6 +31,13 @@ def create_app() -> FastAPI:
     )
 
     application.include_router(api_router, prefix=settings.api_prefix)
+
+    @application.exception_handler(TaskStoreError)
+    async def task_store_error_handler(_, exc: TaskStoreError) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Task history storage is unavailable.", "error": str(exc)},
+        )
 
     @application.get("/", tags=["root"], summary="API root")
     def root() -> dict[str, str]:

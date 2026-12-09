@@ -13,19 +13,29 @@ if str(REPO_ROOT / "scripts") not in sys.path:
 import validate_mechanical_assembly as mech_val
 
 
-def test_all_16_interfaces_separate_six_dimension_fields_and_honest_statuses(tmp_path: Path) -> None:
+def test_all_17_interfaces_separate_six_dimension_fields_and_honest_statuses(tmp_path: Path) -> None:
     out = tmp_path / "mechanical_validation_report.json"
     mech_val.validate_mechanical_assembly(output_path=out)
     loaded = json.loads(out.read_text(encoding="utf-8"))
 
     assert loaded["fabrication_ready"] is False
-    assert loaded["summary"]["total_interfaces"] == 16
+    expected_ids = {
+        "shaft_to_bore_fit", "bearing_608zz_seat_fit", "servo_mounting_hole_alignment",
+        "servo_pocket_dimensions", "screw_and_insert_bosses", "base_flange_alignment",
+        "shoulder_pivot_alignment", "elbow_pivot_alignment", "forearm_wrist_mounting",
+        "gripper_pivot_alignment", "finger_to_gripper_clearance", "camera_mounting_interface",
+        "camera_post_foot_socket_fit", "camera_bracket_saddle_fit", "electronics_enclosure_lid_mating",
+        "electronics_board_mounting_provisions", "electronics_enclosure_base_mounting",
+    }
+    assert loaded["summary"]["total_interfaces"] == 17
     assert loaded["summary"]["fail_count"] == 0
     # Overall status MUST NOT be PASS while worst-case tolerance interference or unverified hardware exists
     assert loaded["summary"]["overall_cad_fit_status"] == "UNVERIFIED"
     assert len(loaded["summary"]["worst_case_interference_interfaces"]) >= 1
 
     by_id = {i["id"]: i for i in loaded["interfaces"]}
+    assert len(by_id) == 17
+    assert set(by_id) == expected_ids
     for iface in loaded["interfaces"]:
         for field in (
             "nominal_dimensions_mm",
@@ -47,6 +57,8 @@ def test_all_16_interfaces_separate_six_dimension_fields_and_honest_statuses(tmp
     assert by_id["electronics_enclosure_lid_mating"]["status"] == "UNVERIFIED"
     assert by_id["servo_pocket_dimensions"]["status"] == "UNVERIFIED"
     assert by_id["camera_mounting_interface"]["status"] == "UNVERIFIED"
+    assert by_id["camera_post_foot_socket_fit"]["cad_derived_dimensions_mm"] == 20.5
+    assert by_id["camera_bracket_saddle_fit"]["cad_derived_dimensions_mm"] == 20.5
 
 
 def test_tolerance_config_separates_cad_fuse_epsilon_and_xy_z_bands() -> None:

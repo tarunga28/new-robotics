@@ -70,6 +70,7 @@ class SystemManager:
         cal = shared_calibration_manager.bundle.to_dict()
         servo_cal = shared_servo_calibration_manager.bundle
         pp = shared_pick_place_manager.get_status()
+        database = shared_pick_place_manager.database_health()
         return {
             "robot_model": {"valid": self._urdf_valid, "error": self._urdf_error},
             "simulation": {"available": True, "engine": "MuJoCo"},
@@ -80,6 +81,7 @@ class SystemManager:
             "servo_calibration": {"all_calibrated": servo_cal.all_calibrated},
             "safety": safety,
             "pick_place": pp,
+            "database": database,
         }
 
     def get_readiness(self) -> dict[str, Any]:
@@ -93,6 +95,7 @@ class SystemManager:
             "esp32_connected": bool(comm["hardware_connected"]),
             "actuators_enabled": act["safety_state"] == "enabled",
             "physical_hardware_verified": False,
+            "task_history_database": shared_pick_place_manager.database_health()["status"],
         }
 
     def get_status(self) -> dict[str, Any]:

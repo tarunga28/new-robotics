@@ -35,9 +35,15 @@ def test_link_parsing(vision_x_model) -> None:
     assert len(vision_x_model.links) == 7
     base = vision_x_model.get_link("base_link")
     assert base is not None
-    assert len(base.visuals) == 1
-    assert len(base.collisions) == 1
+    assert len(base.visuals) == 2
+    assert len(base.collisions) == 2
     assert base.visuals[0].geometry.kind == "cylinder"
+    enclosure_visual = next(v for v in base.visuals if v.geometry.kind == "box")
+    assert enclosure_visual.geometry.size == pytest.approx((0.160, 0.076, 0.042))
+    assert enclosure_visual.origin.xyz == pytest.approx((0.0, -0.104, 0.029))
+    enclosure_collision = next(c for c in base.collisions if c.geometry.kind == "box")
+    assert enclosure_collision.geometry.size == pytest.approx((0.160, 0.076, 0.042))
+    assert enclosure_collision.origin.xyz == pytest.approx((0.0, -0.104, 0.029))
     assert base.inertial is not None
     assert base.inertial.mass > 0.0
     assert base.inertial.inertia.is_valid()

@@ -17,7 +17,7 @@ jobs:
           python-version: "3.11"
       - name: Install backend dependencies
         working-directory: backend
-        run: pip install -r requirements-dev.txt pyyaml
+        run: pip install -r requirements-dev.txt
       - name: Run full backend & native C++17 pytest suite
         working-directory: backend
         run: pytest -v
@@ -27,17 +27,26 @@ jobs:
           python3 scripts/audit_cad_manufacturing.py
 
   dashboard:
-    name: Dashboard TypeScript & Production Build
+    name: Dashboard Lint, TypeScript & Production Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install Streamlit smoke-test dependencies
+        run: |
+          pip install -r dashboard/streamlit-requirements.txt "pytest>=8,<9"
+      - name: Smoke-test optional Streamlit interface
+        run: pytest -q dashboard/tests/test_streamlit_app.py
       - name: Install & build dashboard
         working-directory: dashboard
         run: |
           npm ci
+          npm run lint
           npx tsc --noEmit
           npm run build
 
@@ -53,7 +62,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y openscad xvfb libspatialindex-dev
-          pip install "pyyaml>=6.0" "numpy>=1.26,<3.0" "scipy>=1.11,<2.0" "rtree>=1.2.0" "trimesh>=4.0.0" "manifold3d>=3.0,<4" "pillow>=10.0.0" "pytest>=8,<9"
+          pip install -r backend/requirements-cad.txt
       - name: Verify CAD Python dependencies & SciPy graph-engine smoke test
         run: |
           python3 - <<'PY'
@@ -67,7 +76,7 @@ jobs:
           assert len(parts) == 2, f"Expected 2 disconnected components, got {len(parts)}"
           print("SciPy graph-engine smoke test PASSED (2 components detected)")
           PY
-      - name: Export all 22 STL meshes & run crash-resistant Trimesh + ray-intersection verification
+      - name: Export all 19 STL meshes & run crash-resistant Trimesh + ray-intersection verification
         run: |
           openscad --version
           python3 scripts/validate_cad_geometry.py --render-meshes --output-dir artifacts/cad_verification
@@ -216,11 +225,11 @@ jobs:
                   ["--autocenter", "--viewall"],
               ),
               "interface_camera_mast": (
-                  "include <../config/print_dimensions.scad>\nuse <../electronics/camera_mast.scad>\nuse <../electronics/camera_mount.scad>\ncamera_mast();\ntranslate([-(BASE_FLANGE_R + CAM_MAST_BRIDGE_L) + CAM_MAST_ARM_LEN - 10, 0, CAM_MAST_HEIGHT]) rotate([0, CAM_TILT_DEG, 90]) camera_mount();\n",
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/camera_mast.scad>\ncamera_mast();\n",
                   ["--autocenter", "--viewall"],
               ),
               "interface_electronics_tray": (
-                  "include <../config/print_dimensions.scad>\nuse <../electronics/electronics_tray.scad>\nuse <../electronics/raspberry_pi_case.scad>\nuse <../electronics/esp32_case.scad>\nelectronics_tray();\ntranslate([BASE_FLANGE_R + TRAY_BRIDGE_LEN + RPI5_TRAY_X, RPI5_TRAY_Y, TRAY_THICKNESS]) raspberry_pi_case();\ntranslate([BASE_FLANGE_R + TRAY_BRIDGE_LEN + ESP32_TRAY_X, ESP32_TRAY_Y, TRAY_THICKNESS]) esp32_case();\n",
+                  "include <../config/print_dimensions.scad>\nuse <../electronics/electronics_tray.scad>\nelectronics_enclosure_base();\ntranslate([0, 0, ELECTRONICS_ENCLOSURE_H]) electronics_enclosure_lid();\n",
                   ["--autocenter", "--viewall"],
               ),
           }

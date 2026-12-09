@@ -24,8 +24,8 @@ def test_3d_print_config_and_full_validation_passes() -> None:
     assert report["fabrication_ready"] is False
     assert report["bom_counts"] == {
         "3D_PRINT": 18,
-        "PURCHASE": 8,
-        "METAL_HARDWARE": 4,
+        "PURCHASE_ELECTRONICS": 8,
+        "PURCHASE_METAL_HARDWARE": 5,
         "OPTIONAL": 2,
     }
 
@@ -123,10 +123,14 @@ def test_coaxial_shoulder_and_elbow_joint_alignment_in_cad() -> None:
     # Shoulder coaxial at local Z = TURRET_HEIGHT (shoulder_housing) and local Z = 0 (upper_arm)
     assert "translate([0, TURRET_RADIUS + 1, TURRET_HEIGHT])" in shoulder_txt
     assert "translate([0, UPPER_ARM_D / 2 + 1, 0])" in upper_txt
-    # Elbow coaxial at local Z = UPPER_ARM_LEN (upper_arm) and local Z = 0 (elbow_housing & forearm)
-    assert "translate([0, UPPER_ARM_D / 2 + 1, UPPER_ARM_LEN])" in upper_txt
-    assert "translate([0, outer_y / 2 + 1, 0])" in elbow_txt
-    assert "translate([0, FOREARM_D / 2 + 1, 0])" in forearm_txt
+    assert "ELBOW_BEAM_END_SETBACK" in upper_txt
+    assert "UPPER_ARM_LEN - ELBOW_BEAM_END_SETBACK" in upper_txt
+    # Elbow axis remains at the unchanged upper-arm link datum; bearing, shaft
+    # passage and moving-root bores are coaxial at local z=0 in the new carrier.
+    assert "translate([0, carrier_y0, 0])" in elbow_txt
+    assert "cylinder(d = ELBOW_BEARING_SEAT_D" in elbow_txt
+    assert "cylinder(d = ELBOW_SHAFT_BORE_D" in forearm_txt
+    assert "ELBOW_FOREARM_ROOT_Z" in forearm_txt
     # Assembly integrates electronics_tray and camera_mast + visibility toggles
     assert "electronics_tray()" in assembly_txt
     assert "camera_mast()" in assembly_txt
@@ -151,11 +155,11 @@ def test_articulated_preview_pose_and_clearances() -> None:
     assert wrist_z > electronics_top_z + 200.0
 
 
-def test_split_camera_mast_fits_printer_build_volume() -> None:
+def test_printed_camera_adapters_fit_printer_build_volume() -> None:
     cfg = validator.load_yaml(validator.PRINT_CFG_PATH)
     bv = cfg["printer_build_volume_mm"]
     assert bv["status"] == "UNVERIFIED"
-    assert bv["camera_mast_segment_height_mm"] <= bv["z"]
+    assert bv["camera_printed_adapter_max_extent_mm"] <= min(bv["x"], bv["y"], bv["z"])
     mast_txt = (REPO_ROOT / "robot" / "cad" / "electronics" / "camera_mast.scad").read_text(encoding="utf-8")
     assert "module camera_mast_lower()" in mast_txt
     assert "module camera_mast_upper()" in mast_txt
@@ -168,18 +172,21 @@ def test_mechanical_interface_geometry_validation() -> None:
     assert res["mathematical_checks_status"] == "PASS"
     assert res["mesh_verification_status"] == "NOT RUN"
     assert res["openscad_cli_geometry_verified"] is False
-    assert res["tray_holes_aligned_with_base"] is True
-    assert res["mast_holes_aligned_with_base"] is True
-    assert res["enclosure_mounting_ears_global_mm"]["all_ears_inside_tray_x"] is True
-    assert res["enclosure_mounting_ears_global_mm"]["all_ears_inside_tray_y"] is True
-    assert res["enclosure_mounting_ears_global_mm"]["all_ears_inside_tray"] is True
-    assert res["enclosure_mounting_ears_global_mm"]["ear_to_ear_y_separation_mm"] > 0.0
-    assert len(res["enclosure_mounting_ears_global_mm"]["raspberry_pi_5"]) == 4
-    assert len(res["enclosure_mounting_ears_global_mm"]["esp32_devkit"]) == 4
+    assert res["enclosure_mounts_align_base_bolt_pair"] is True
+    assert res["camera_clamp_holes_clear"] is True
+    assert res["electronics_enclosure"]["raspberry_pi_5_outline_fits"] is True
+    assert res["electronics_enclosure"]["esp32_devkit_outline_fits"] is True
+    assert res["electronics_enclosure"]["one_enclosure_one_lid"] is True
     assert res["lid_mounting_validation"]["lid_wall_ok"] is True
     assert res["lid_mounting_validation"]["outer_wall_mm"] == 2.5
-    assert res["camera_mast_joint"]["socket_wall_mm"] == 3.75
-    assert res["camera_mast_joint"]["fits_printer_build_z"] is True
+    assert res["support_layout"]["camera_post_nearest_clamp_radius_mm"] >= (
+        res["support_layout"]["configured_workspace_radial_bound_mm"]
+        + res["support_layout"]["support_clearance_mm"]
+    )
+    assert res["support_layout"]["camera_vertical_clearance_mm"] > 0.0
+    assert res["support_layout"]["camera_support_type"] == "independent_single_post_short_bracket_compact_foot"
+    assert res["support_layout"]["camera_bracket_length_mm"] == 100.0
+    assert res["support_layout"]["fits_printer_build_z"] is True
     assert res["fabrication_ready"] is False
 
 
@@ -204,16 +211,16 @@ def test_ray_intersection_unpacks_three_tuple_and_exit_code_fails_on_not_run() -
         text=True,
         check=False,
     )
-    if geom_val.shutil.which("openscad") is None:
+    if geom_val.find_openscad_cli() is None:
         assert res.returncode == 1
 
 
-def test_crash_resistant_mesh_inspection_and_all_22_targets(tmp_path: Path) -> None:
+def test_crash_resistant_mesh_inspection_and_all_19_targets(tmp_path: Path) -> None:
     import numpy as np
     import validate_cad_geometry as geom_val
 
     c = geom_val.parse_scad_constants()
-    assert len(geom_val.EXPECTED_STL_TARGETS) == 22
+    assert len(geom_val.EXPECTED_STL_TARGETS) == 19
     assert len(geom_val.NEW_12_STL_TARGETS) == 12
 
     class _FakeMesh:
@@ -252,39 +259,40 @@ def test_crash_resistant_mesh_inspection_and_all_22_targets(tmp_path: Path) -> N
     no_graph = geom_val.inspect_loaded_mesh("electronics_tray", _FakeMesh(True, 100.0, 1, fail_split=True), c)
     assert no_graph["status"] == "FAIL" and no_graph["exception_type"] == "ImportError"
 
-    # All 10 targets are represented in the report even when NOT RUN
+    # All current production targets are represented even when NOT RUN.
+    assert len(geom_val.EXPECTED_STL_TARGETS) == 19
     report = geom_val.validate_geometry(render_meshes=False, output_dir=tmp_path)
     assert set(report["mesh_verification"]["renders"].keys()) == set(geom_val.EXPECTED_STL_TARGETS)
     assert set(report["mesh_verification"]["meshes"].keys()) == set(geom_val.EXPECTED_STL_TARGETS)
 
 
-def test_raspberry_pi_case_standoffs_fused_single_component(tmp_path: Path) -> None:
+def test_unified_electronics_enclosure_and_board_mounting(tmp_path: Path) -> None:
     import shutil
     import validate_cad_geometry as geom_val
 
     c = geom_val.parse_scad_constants()
     assert c["CAD_FUSE_EPSILON"] == 0.2
-    # Verify RPi 5 standoff bore geometry: floor below bore = WALL_ENCLOSURE (2.8mm), bore depth = RPI5_STANDOFF_H (5.0mm)
+    # Pi 5 known hole pattern is built into the combined enclosure; ESP32 uses adjustable edge rails.
     assert c["WALL_ENCLOSURE"] >= c["MIN_WALL"]
     assert c["RPI5_STANDOFF_H"] == 5.0
     assert c["RPI5_HOLE_D"] == 2.75
-    rpi_txt = (REPO_ROOT / "robot" / "cad" / "electronics" / "raspberry_pi_case.scad").read_text(encoding="utf-8")
-    assert "WALL_ENCLOSURE - CAD_FUSE_EPSILON" in rpi_txt
-    assert "RPI5_STANDOFF_H + CAD_FUSE_EPSILON" in rpi_txt
-    assert "translate([0, 0, CAD_FUSE_EPSILON])" in rpi_txt
-    # Equivalent ESP32 standoff fusion check
-    esp_txt = (REPO_ROOT / "robot" / "cad" / "electronics" / "esp32_case.scad").read_text(encoding="utf-8")
-    assert "WALL_ENCLOSURE - CAD_FUSE_EPSILON" in esp_txt
-    assert "ESP32_STANDOFF_H + CAD_FUSE_EPSILON" in esp_txt
+    box_txt = (REPO_ROOT / "robot" / "cad" / "electronics" / "electronics_tray.scad").read_text(encoding="utf-8")
+    assert "module electronics_enclosure_base()" in box_txt
+    assert "module electronics_enclosure_lid()" in box_txt
+    assert "RPI5_HOLE_X" in box_txt and "RPI5_HOLE_Y" in box_txt
+    assert "ESP32_BOARD_X" in box_txt and "ESP32_RAIL_CLEARANCE" in box_txt
+    assert "ENCLOSURE_SERVICE_W" in box_txt and "ENCLOSURE_CABLE_SLOT_W" in box_txt
+    assert "ENCLOSURE_VENT_SLOT_W" in box_txt
 
-    openscad_bin = shutil.which("openscad")
+    import validate_cad_geometry as geom_val
+    openscad_bin = geom_val.find_openscad_cli()
     if openscad_bin is not None:
         import numpy as np
         import trimesh
 
-        stl_path = tmp_path / "raspberry_pi_case.stl"
+        stl_path = tmp_path / "electronics_enclosure_base.stl"
         proc = subprocess.run(
-            [openscad_bin, "--hardwarnings", "-o", str(stl_path), str(REPO_ROOT / "robot/cad/electronics/raspberry_pi_case.scad")],
+            [openscad_bin, "--hardwarnings", "-o", str(stl_path), str(REPO_ROOT / "robot/cad/electronics/electronics_tray.scad")],
             capture_output=True,
             text=True,
             check=False,
@@ -318,10 +326,15 @@ def test_urdf_mujoco_kinematics_and_simulation_compatibility() -> None:
     shared_simulation_engine.step()
 
 
-def test_all_22_targets_have_explicit_non_generic_orientations() -> None:
+def test_all_consolidated_targets_have_explicit_non_generic_orientations() -> None:
     import validate_cad_geometry as geom_val
 
-    assert len(geom_val.EXPECTED_STL_TARGETS) == 22
+    assert len(geom_val.EXPECTED_STL_TARGETS) == 19
+    config = validator.load_yaml(validator.PRINT_CFG_PATH)
+    print_ids = {component["id"] for component in config["printable_components"]}
+    assert len(print_ids) == 18
+    assert set(geom_val.EXPECTED_STL_TARGETS) - print_ids == {"camera_mast"}
+    assert {item["id"] for item in config["assembly_reference_components"]} == {"camera_mast"}
     forbidden = {"split_or_subcomponent", "unspecified", "UNCONFIGURED_ORIENTATION", ""}
     for target in geom_val.EXPECTED_STL_TARGETS:
         assert target in geom_val.TARGET_PRINT_ORIENTATIONS, f"Missing orientation for {target}"
@@ -407,18 +420,52 @@ def test_upper_arm_and_forearm_closed_tube_cable_ports_and_min_wall() -> None:
     assert "Side cable-routing access slot" not in forearm_txt
 
 
+def test_elbow_joint_parametric_clearances_and_shoulder_bearing_ligament() -> None:
+    import validate_cad_geometry as geom_val
+
+    c = geom_val.parse_scad_constants()
+    assert c["ELBOW_BEAM_END_SETBACK"] - c["ELBOW_PIVOT_BOSS_D"] / 2 >= c["MIN_WALL"]
+    assert c["ELBOW_FOREARM_ROOT_Z"] > 0
+    # At +/-90 degrees, root half-width remains distal to the proximal beam end.
+    assert c["ELBOW_BEAM_END_SETBACK"] - c["FOREARM_W"] / 2 > 0
+    carrier_gap = c["UPPER_ARM_D"] / 2 + c["ELBOW_CARRIER_CLEARANCE"] - c["FOREARM_D"] / 2
+    assert carrier_gap >= c["ELBOW_CARRIER_CLEARANCE"]
+    assert c["ELBOW_BEARING_SEAT_D"] > c["BEARING_OD"]
+    assert c["ELBOW_SHAFT_BORE_D"] > c["SHAFT_D"]
+    assert c["ELBOW_BEARING_CARRIER_D"] > c["ELBOW_RETENTION_GROOVE_D"]
+    assert (c["ELBOW_BEARING_CARRIER_D"] - c["ELBOW_RETENTION_GROOVE_D"]) / 2 >= c["MIN_WALL"]
+    assert c["ELBOW_RETENTION_GROOVE_W"] > 0
+    assert c["ELBOW_CARRIER_WALL"] >= c["MIN_WALL"]
+    servo_case_z = max(
+        c["SERVO_STD_L"] + 2 * c["WALL_STRUCTURAL"],
+        c["SERVO_STD_HOLE_X"] + c["SERVO_STD_HOLE_D"]
+        + c["TOL_FASTENER"] + 2 * c["MIN_WALL"],
+    )
+    stator_hole_ligament = (
+        servo_case_z - c["SERVO_STD_HOLE_X"]
+        - (c["SERVO_STD_HOLE_D"] + c["TOL_FASTENER"])
+    ) / 2
+    assert stator_hole_ligament + 1e-9 >= c["MIN_WALL"]
+    bearing_envelope = c["BEARING_OD"] + c["TOL_BEARING_SEAT"]
+    shoulder_ligament = (c["SHOULDER_CLEVIS_HEIGHT"] - bearing_envelope) / 2
+    assert shoulder_ligament >= c["MIN_WALL"]
+
+
 def test_gripper_fingers_rib_fusion_pivot_bore_and_grip_pad_recess() -> None:
     import validate_cad_geometry as geom_val
 
     c = geom_val.parse_scad_constants()
     assert c["CAD_FUSE_EPSILON"] == 0.2
-    # Pivot bore at z = 6mm (Ø3.4mm -> z = 4.3..7.7mm) is well below rib start (z = 10mm)
-    assert 6.0 + c["M3_CLEARANCE_D"] / 2.0 < 10.0
+    # Pivot bore is centered on the preserved URDF link origin; the outer boss
+    # carries material below that origin while clearing the mating body sweep.
+    assert c["GRIPPER_FINGER_PIVOT_LOCAL_Z"] == 0.0
+    assert c["GRIPPER_PIVOT_BOSS_D"] > c["M3_CLEARANCE_D"]
     left_txt = (REPO_ROOT / "robot" / "cad" / "gripper" / "gripper_left_finger.scad").read_text(encoding="utf-8")
     right_txt = (REPO_ROOT / "robot" / "cad" / "gripper" / "gripper_right_finger.scad").read_text(encoding="utf-8")
     for txt in (left_txt, right_txt):
         assert "2.5 + CAD_FUSE_EPSILON" in txt
         assert "cylinder(d = M3_CLEARANCE_D, h = GRIPPER_FINGER_X + 2)" in txt
+        assert "GRIPPER_PIVOT_BOSS_D" in txt
         assert "GRIPPER_PAD_RECESS" in txt
 
 

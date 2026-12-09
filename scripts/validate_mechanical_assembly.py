@@ -194,9 +194,9 @@ def validate_mechanical_assembly(
     m3_clear = c["M3_CLEARANCE_D"] - 3.0
     add_iface(
         "screw_and_insert_bosses",
-        ["raspberry_pi_case", "esp32_case", "electronics_tray"],
+        ["electronics_tray", "electronics_enclosure_lid"],
         "threaded_insert_and_clearance",
-        ["robot/cad/electronics/raspberry_pi_case.scad", "robot/cad/electronics/esp32_case.scad"],
+        ["robot/cad/electronics/electronics_tray.scad"],
         3.0,
         c["M3_CLEARANCE_D"],
         m3_clear,
@@ -317,45 +317,45 @@ def validate_mechanical_assembly(
         ["Measure actual camera module PCB hole spacing and lens clearance"],
     )
 
-    # 13. Camera mast tenon-to-socket fit (0.50mm designed clearance vs 2*0.15mm = 0.30mm stackup -> +0.20mm min!)
-    tenon_clear = 2.0 * c["TOL_XY"]
-    socket_inner = c["CAM_MAST_TENON_W"] + tenon_clear
-    socket_wall = (c["CAM_MAST_POST_W"] - socket_inner) / 2.0
+    # 13. Printed foot socket to purchased 20mm square camera post.
+    post_socket = c["CAM_FRAME_POST_W"] + 2.0 * c["TOL_XY"]
+    post_clearance = post_socket - c["CAM_FRAME_POST_W"]
     add_iface(
-        "camera_mast_tenon_socket_fit",
-        ["camera_mast_lower", "camera_mast_upper"],
-        "square_tenon_socket_joint",
+        "camera_post_foot_socket_fit",
+        ["camera_mast_lower", "hardware_camera_post_20x20"],
+        "square_post_foot_socket",
         ["robot/cad/electronics/camera_mast.scad"],
-        c["CAM_MAST_TENON_W"],
-        socket_inner,
-        tenon_clear,
-        tenon_clear >= 0.3 and socket_wall >= 2.4,
-        True,
-        ["Test-fit printed 10mm tenon into 10.5mm socket and tighten 2x M3 cross-bolts"],
-    )
-
-    # 14. Camera mast segment alignment (2x coaxial M3 bolts at Z=167, 177mm)
-    add_iface(
-        "camera_mast_segment_alignment",
-        ["camera_mast_lower", "camera_mast_upper"],
-        "coaxial_cross_bolt_lock",
-        ["robot/cad/electronics/camera_mast.scad"],
-        3.0,
-        c["M3_CLEARANCE_D"],
-        m3_clear,
-        c["M3_CLEARANCE_D"] > 3.0,
-        True,
-        ["Verify verticality and mast deflection under camera weight"],
-        axis_plane="XY",
+        c["CAM_FRAME_POST_W"],
+        post_socket,
+        post_clearance,
+        post_clearance > 0.0,
+        False,
+        ["Measure selected post width, wall thickness, corner radius and foot retention before printing"],
         component_b_metal_tol_mm=0.05,
     )
 
-    # 15. Electronics enclosure & lid mating (printed lid vs printed case -> 0.25 - 0.30 = -0.05mm worst-case -> UNVERIFIED!)
+    # 14. Printed clamp to the short nominal 20mm square camera bracket.
+    beam_socket = c["CAMERA_BRACKET_W"] + 2.0 * c["TOL_XY"]
+    add_iface(
+        "camera_bracket_saddle_fit",
+        ["camera_mast_upper", "hardware_camera_bracket_20x20"],
+        "square_bracket_saddle",
+        ["robot/cad/electronics/camera_mast.scad"],
+        c["CAMERA_BRACKET_W"],
+        beam_socket,
+        beam_socket - c["CAMERA_BRACKET_W"],
+        beam_socket > c["CAMERA_BRACKET_W"],
+        False,
+        ["Verify selected 20mm bracket section, fasteners and deflection with the actual camera mass"],
+        component_b_metal_tol_mm=0.05,
+    )
+
+    # 15. One enclosure base and one removable lid.
     add_iface(
         "electronics_enclosure_lid_mating",
-        ["raspberry_pi_case", "raspberry_pi_lid", "esp32_case", "esp32_lid"],
-        "stepped_lid_lip_and_m3_bosses",
-        ["robot/cad/electronics/raspberry_pi_case.scad", "robot/cad/electronics/esp32_case.scad"],
+        ["electronics_tray", "electronics_enclosure_lid"],
+        "single_lid_m3_screw_and_vent_interface",
+        ["robot/cad/electronics/electronics_tray.scad"],
         c["TOL_XY"],
         c["TOL_XY"],
         c["TOL_XY"],
@@ -364,19 +364,34 @@ def validate_mechanical_assembly(
         ["Verify lid snap/screw seating and ventilation airflow with powered RPi 5"],
     )
 
-    # 16. Electronics tray & RPi 5 / ESP32 mounting points
+    # 16. Pi 5 hole-pattern posts and adjustable ESP32 edge guides inside the box.
     add_iface(
-        "electronics_tray_mounting_points",
-        ["electronics_tray", "raspberry_pi_case", "esp32_case"],
-        "coaxial_m3_ear_mount",
+        "electronics_board_mounting_provisions",
+        ["electronics_tray", "hardware_raspberry_pi_5", "hardware_esp32_devkit"],
+        "pi_hole_posts_and_configurable_esp32_edge_guides",
         ["robot/cad/electronics/electronics_tray.scad"],
         3.0,
         c["M3_CLEARANCE_D"],
         m3_clear,
         c["M3_CLEARANCE_D"] > 3.0,
         True,
-        ["Verify physical RPi 5 (4GB) and ESP32 DevKit USB-serial cable clearance on tray"],
+        ["Verify exact ESP32 DevKit variant, connector dimensions and both board positions inside the enclosure"],
         axis_plane="XY",
+        component_b_metal_tol_mm=0.05,
+    )
+
+    # 17. Enclosure mounting ears share the existing rear M4 base flange pair.
+    add_iface(
+        "electronics_enclosure_base_mounting",
+        ["electronics_tray", "base_housing", "base_mount"],
+        "two_point_existing_m4_base_bolt_mount",
+        ["robot/cad/electronics/electronics_tray.scad", "robot/cad/config/print_dimensions.scad"],
+        c["M4_CLEARANCE_D"],
+        c["M4_CLEARANCE_D"],
+        c["M4_CLEARANCE_D"] - 4.0,
+        c["M4_CLEARANCE_D"] > 4.0,
+        True,
+        ["Verify M4 fastener stack-up and enclosure ear fit against the physical base flange"],
         component_b_metal_tol_mm=0.05,
     )
 

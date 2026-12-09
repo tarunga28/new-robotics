@@ -38,6 +38,7 @@ from app.communication import (
     encode_packet_raw,
     radians_to_millidegrees,
 )
+from tests.cpp_tools import cpp_compiler
 
 
 def test_cobs_encoding_decoding_and_errors() -> None:
@@ -249,7 +250,7 @@ int main() {{
     )
 
     compile_res = subprocess.run(
-        ["g++", "-std=c++17", "-Wall", "-Wextra", f"-I{header_dir}", str(cpp_src), "-o", str(cpp_bin)],
+        [cpp_compiler(), "-std=c++17", "-Wall", "-Wextra", f"-I{header_dir}", str(cpp_src), "-o", str(cpp_bin)],
         capture_output=True,
         text=True,
         check=True,

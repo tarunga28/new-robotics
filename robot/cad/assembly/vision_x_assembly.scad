@@ -1,6 +1,6 @@
 // VISION-X Single Complete 4-Actuator Mechanical Assembly (Provisional Preview)
 // Mirrors robot/urdf/vision_x.urdf joint origins and rotation axes with coaxial shoulder (Z=110mm)
-// and elbow (Z=260mm) pivots, connected electronics tray, and fixed workspace camera mast.
+// and elbow (Z=260mm) pivots. Camera and electronics are on independent, outboard bench frames.
 
 include <../config/print_dimensions.scad>
 use <../base/base_mount.scad>
@@ -16,8 +16,6 @@ use <../gripper/gripper_right_finger.scad>
 use <../electronics/electronics_tray.scad>
 use <../electronics/camera_mast.scad>
 use <../electronics/camera_mount.scad>
-use <../electronics/raspberry_pi_case.scad>
-use <../electronics/esp32_case.scad>
 use <../accessories/cable_holder.scad>
 use <../accessories/protective_cover.scad>
 use <../accessories/spacer.scad>
@@ -88,40 +86,29 @@ module vision_x_assembly() {
         }
     }
 
-    // 2. Connected Electronics Tray + Raspberry Pi 5 & ESP32 Enclosures (co-bolted at 45 & 315 deg)
+    // 2. One compact ventilated electronics enclosure fixed to the rear base bolt pair.
     if (SHOW_ELECTRONICS) {
-        translate([0, 0, -BASE_FLANGE_H]) {
+        translate([ELECTRONICS_ENCLOSURE_X, ELECTRONICS_ENCLOSURE_Y, ELECTRONICS_ENCLOSURE_Z]) {
             color([0.18, 0.20, 0.25]) electronics_tray();
-            translate([BASE_FLANGE_R + TRAY_BRIDGE_LEN + RPI5_TRAY_X, RPI5_TRAY_Y, TRAY_THICKNESS + exp_z * 0.5]) {
-                color([0.16, 0.38, 0.26]) raspberry_pi_case(show_lid = SHOW_LIDS, lid_lift_z = exp_z * 0.5);
-                if (SHOW_REFERENCE_HARDWARE) {
-                    translate([WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + RPI5_STANDOFF_H])
-                        ref_raspberry_pi_board();
-                }
-            }
-            translate([BASE_FLANGE_R + TRAY_BRIDGE_LEN + ESP32_TRAY_X, ESP32_TRAY_Y, TRAY_THICKNESS + exp_z * 0.5]) {
-                color([0.16, 0.26, 0.44]) esp32_case(show_lid = SHOW_LIDS, lid_lift_z = exp_z * 0.5);
-                if (SHOW_REFERENCE_HARDWARE) {
-                    translate([WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + TOL_XY, WALL_ENCLOSURE + ESP32_STANDOFF_H])
-                        ref_esp32_board();
-                }
+            if (SHOW_LIDS)
+                translate([0, 0, ELECTRONICS_ENCLOSURE_H + exp_z * 0.5])
+                    color([0.22, 0.25, 0.30]) electronics_enclosure_lid();
+            if (SHOW_REFERENCE_HARDWARE) {
+                translate([RPI5_BOARD_X, RPI5_BOARD_Y, WALL_ENCLOSURE + RPI5_STANDOFF_H])
+                    ref_raspberry_pi_board();
+                translate([ESP32_BOARD_X, ESP32_BOARD_Y, WALL_ENCLOSURE + ESP32_STANDOFF_H])
+                    ref_esp32_board();
             }
         }
     }
 
-    // 3. Fixed Workspace Camera Mast + Camera Mount (co-bolted at 135 & 225 deg, NOT moving arm)
+    // 3. Independent compact camera post with a short configurable bracket.
     if (SHOW_CAMERA) {
-        translate([0, 0, -BASE_FLANGE_H]) {
-            color([0.22, 0.24, 0.28]) camera_mast();
-            translate([-(BASE_FLANGE_R + CAM_MAST_BRIDGE_L) + CAM_MAST_ARM_LEN - 10, 0, CAM_MAST_HEIGHT])
-                rotate([0, CAM_TILT_DEG, 90]) {
-                    color([0.36, 0.28, 0.18]) camera_mount();
-                    if (SHOW_REFERENCE_HARDWARE) {
-                        translate([-(CAM_MOUNT_W - 4) / 2, WALL_STRUCTURAL, 8])
-                            ref_camera_board();
-                    }
-                }
-        }
+        camera_mast();
+        if (SHOW_REFERENCE_HARDWARE)
+            translate([0, CAM_FRAME_POST_OFFSET - CAMERA_BRACKET_LEN, CAM_FRAME_TOP_Z - 8])
+                rotate([180, CAM_TILT_DEG, 90])
+                translate([-(CAM_MOUNT_W - 4) / 2, WALL_STRUCTURAL, 8]) ref_camera_board();
     }
 
     // 4. Moving 4-Actuator Arm & Gripper
@@ -153,11 +140,15 @@ module vision_x_assembly() {
 
                     // M3: Elbow pitch (elbow_joint, Y axis at Z = 110 + 150 = 260mm — COAXIAL)
                     translate([0, 0, UPPER_ARM_LEN + exp_z])
-                        rotate([0, elbow_angle_deg, 0]) {
+                        {
                             if (SHOW_ARM) {
                                 color([0.14, 0.56, 0.78]) elbow_housing();
-                                color([0.46, 0.52, 0.60]) forearm();
                             }
+
+                            // M3 stator stays with the proximal upper arm. The
+                            // servo output, forearm and wrist rotate about this axis.
+                            rotate([0, elbow_angle_deg, 0]) {
+                                if (SHOW_ARM) color([0.46, 0.52, 0.60]) forearm();
 
                             // Fixed wrist mount (gripper_mount_joint at Z = 260 + 130 = 390mm)
                             translate([0, 0, FOREARM_LEN + exp_z]) {
@@ -165,17 +156,18 @@ module vision_x_assembly() {
                                     color([0.18, 0.22, 0.28]) gripper_body();
 
                                     // M4: Gripper left finger (+X rotation)
-                                    translate([0, GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z])
+                                    translate([GRIPPER_FINGER_STACK_OFFSET_X, GRIPPER_FINGER_Y_OFFSET, GRIPPER_PIVOT_Z])
                                         rotate([gripper_angle_deg, 0, 0])
                                             color([0.92, 0.62, 0.14]) gripper_left_finger();
 
                                     // Coupled mimic right finger (-X rotation, NOT a 5th motor)
-                                    translate([0, -GRIPPER_FINGER_Y_OFFSET, GRIPPER_BASE_Z])
+                                    translate([-GRIPPER_FINGER_STACK_OFFSET_X, -GRIPPER_FINGER_Y_OFFSET, GRIPPER_PIVOT_Z])
                                         rotate([-gripper_angle_deg, 0, 0])
                                             color([0.92, 0.62, 0.14]) gripper_right_finger();
                                 }
                             }
                         }
+                            }
                 }
         }
 }

@@ -44,6 +44,13 @@ def bounds_for_moving_meshes(meshes: dict, c: dict) -> dict[str, float]:
     Nested joints use sum-of-lengths bounds; local fixed translations are applied
     before taking the vertex maximum. Rotating a mesh cannot change its norm.
     """
+    missing = set(MOVING).difference(meshes)
+    if missing:
+        raise ValueError(f"missing required moving mesh components: {', '.join(sorted(missing))}")
+    for name in MOVING:
+        vertices = np.asarray(getattr(meshes[name], "vertices", None), dtype=float)
+        if vertices.ndim != 2 or vertices.shape[1] != 3 or not len(vertices) or not np.isfinite(vertices).all():
+            raise ValueError(f"invalid vertices for moving mesh component: {name}")
     upper = c["UPPER_ARM_LEN"]
     fore = c["FOREARM_LEN"]
     shoulder_offset = (0., 0., -c["TURRET_HEIGHT"])
@@ -51,7 +58,11 @@ def bounds_for_moving_meshes(meshes: dict, c: dict) -> dict[str, float]:
     # Spacer is fixed to the upper arm with an X rotation of -90 degrees.
     spacer_v = np.asarray(meshes["spacer"].vertices) @ collision._T_rot_x(-math.pi / 2)[:3, :3].T
     spacer_v += [0., c["UPPER_ARM_D"] / 2 + 2., 0.]
-    finger_offset = math.hypot(c["GRIPPER_FINGER_Y_OFFSET"], c["GRIPPER_BASE_Z"])
+    finger_offset = math.sqrt(
+        c["GRIPPER_FINGER_STACK_OFFSET_X"] ** 2
+        + c["GRIPPER_FINGER_Y_OFFSET"] ** 2
+        + c["GRIPPER_PIVOT_Z"] ** 2
+    )
     return {
         "shoulder_housing": max_radius(meshes["shoulder_housing"], shoulder_offset),
         "protective_cover": max_radius(meshes["protective_cover"], shoulder_offset),
@@ -75,29 +86,24 @@ def main() -> None:
     if not math.isfinite(a.margin_mm) or a.margin_mm < 0:
         p.error("margin must be finite and nonnegative")
     c = cad.parse_scad_constants()
-    meshes = load_meshes(a.stl_dir, MOVING + ("electronics_tray", "raspberry_pi_case", "raspberry_pi_lid", "esp32_case", "esp32_lid"))
+    meshes = load_meshes(a.stl_dir, MOVING + ("electronics_tray", "electronics_enclosure_lid"))
     radii = bounds_for_moving_meshes(meshes, c)
     radius = max(radii.values())
     pivot = [0., 0., c["BASE_HEIGHT"] + c["TURRET_HEIGHT"]]
-    # A complete fixed assembly with min(X) beyond sphere+margin is separated
-    # from all moving meshes. This does not prescribe a mount for it.
+    # The unified enclosure is mounted on the existing rear base flange. Report
+    # its configured position instead of suggesting an unrelated translation.
     t = collision.compute_component_world_transforms(dict(base_joint=0., shoulder_joint=0., elbow_joint=0., gripper_joint=0.), c)
-    mins = []
-    for n in ("electronics_tray", "raspberry_pi_case", "esp32_case"):
-        mins.append(float(meshes[n].bounds[0, 0] + t[n][0, 3]))
-    for lid, case in (("raspberry_pi_lid", "raspberry_pi_case"), ("esp32_lid", "esp32_case")):
-        mins.append(float(meshes[lid].bounds[0, 0] + t[case][0, 3]))
-    original_min_x = min(mins)
-    translation = radius + a.margin_mm - original_min_x
+    mins = [float(meshes[n].bounds[0, 0] + t[n][0, 3]) for n in ("electronics_tray", "electronics_enclosure_lid")]
+    enclosure_min_x = min(mins)
     report = {
         "shoulder_pivot_mm": pivot,
         "component_outer_radius_bounds_mm": radii,
         "global_outer_radius_bound_mm": radius,
         "margin_mm": a.margin_mm,
-        "hypothetical_electronics_translation_mm": [translation, 0., 0.],
-        "hypothetical_electronics_min_world_x_mm": radius + a.margin_mm,
+        "electronics_enclosure_world_translation_mm": [c["ELECTRONICS_ENCLOSURE_X"], c["ELECTRONICS_ENCLOSURE_Y"], c["ELECTRONICS_ENCLOSURE_Z"]],
+        "electronics_enclosure_min_world_x_mm": enclosure_min_x,
         "interpretation": "Conservative analytical mesh-vertex bound, valid for arbitrary rigid joint angles; not a workspace boundary or collision check between robot links.",
-        "limitations": ["The bound assumes the CAD assembly hierarchy and supplied STLs are correct.", "Cables, tools, hardware, floor, fixtures, fasteners and deflection are excluded.", "Electronics support and base-flange attachment must be redesigned and verified; the suggested translation is not a mounting design.", "No visibility, optics, load, contact, manufacturing, or continuous self-collision proof is provided."],
+        "limitations": ["The bound assumes the CAD assembly hierarchy and supplied STLs are correct.", "Cables, tools, hardware, floor, fixtures, fasteners and deflection are excluded.", "The enclosure attachment is nominal CAD only and requires physical fit/fastener verification.", "No visibility, optics, load, contact, manufacturing, or continuous self-collision proof is provided."],
     }
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(report, indent=2) + "\n")

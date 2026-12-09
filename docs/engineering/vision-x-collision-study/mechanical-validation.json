@@ -3,9 +3,9 @@
   "fabrication_ready": false,
   "cad_fuse_epsilon_note": "OPENSCAD_CSG_FUSION_ONLY_NOT_MATING_CLEARANCE",
   "summary": {
-    "total_interfaces": 16,
-    "pass_count": 10,
-    "unverified_count": 6,
+    "total_interfaces": 17,
+    "pass_count": 9,
+    "unverified_count": 8,
     "fail_count": 0,
     "worst_case_interference_interfaces": [
       "bearing_608zz_seat_fit",
@@ -180,14 +180,12 @@
     {
       "id": "screw_and_insert_bosses",
       "components": [
-        "raspberry_pi_case",
-        "esp32_case",
-        "electronics_tray"
+        "electronics_tray",
+        "electronics_enclosure_lid"
       ],
       "interface_type": "threaded_insert_and_clearance",
       "source_files": [
-        "robot/cad/electronics/raspberry_pi_case.scad",
-        "robot/cad/electronics/esp32_case.scad"
+        "robot/cad/electronics/electronics_tray.scad"
       ],
       "nominal_dimensions_mm": 3.0,
       "cad_derived_dimensions_mm": 3.3,
@@ -482,55 +480,19 @@
       ]
     },
     {
-      "id": "camera_mast_tenon_socket_fit",
+      "id": "camera_post_foot_socket_fit",
       "components": [
         "camera_mast_lower",
-        "camera_mast_upper"
+        "hardware_camera_post_20x20"
       ],
-      "interface_type": "square_tenon_socket_joint",
+      "interface_type": "square_post_foot_socket",
       "source_files": [
         "robot/cad/electronics/camera_mast.scad"
       ],
-      "nominal_dimensions_mm": 10.0,
-      "cad_derived_dimensions_mm": 10.5,
+      "nominal_dimensions_mm": 20.0,
+      "cad_derived_dimensions_mm": 20.5,
       "measured_mesh_dimensions_mm": null,
       "designed_clearance_mm": 0.5,
-      "assumed_tolerance_mm": {
-        "axis_plane": "XY",
-        "component_a_half_band_mm": 0.15,
-        "component_b_half_band_mm": 0.15
-      },
-      "measured_physical_dimensions_mm": null,
-      "tolerance_stackup": {
-        "axis_plane": "XY",
-        "designed_clearance_mm": 0.5,
-        "component_a_tolerance_half_band_mm": 0.15,
-        "component_b_tolerance_half_band_mm": 0.15,
-        "worst_case_min_clearance_mm": 0.2,
-        "worst_case_max_clearance_mm": 0.8,
-        "possible_interference_at_worst_case": false
-      },
-      "cad_fit_result": "PASS",
-      "status": "PASS",
-      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
-      "remaining_physical_verification": [
-        "Test-fit printed 10mm tenon into 10.5mm socket and tighten 2x M3 cross-bolts"
-      ]
-    },
-    {
-      "id": "camera_mast_segment_alignment",
-      "components": [
-        "camera_mast_lower",
-        "camera_mast_upper"
-      ],
-      "interface_type": "coaxial_cross_bolt_lock",
-      "source_files": [
-        "robot/cad/electronics/camera_mast.scad"
-      ],
-      "nominal_dimensions_mm": 3.0,
-      "cad_derived_dimensions_mm": 3.3,
-      "measured_mesh_dimensions_mm": null,
-      "designed_clearance_mm": 0.3,
       "assumed_tolerance_mm": {
         "axis_plane": "XY",
         "component_a_half_band_mm": 0.15,
@@ -539,32 +501,65 @@
       "measured_physical_dimensions_mm": null,
       "tolerance_stackup": {
         "axis_plane": "XY",
-        "designed_clearance_mm": 0.3,
+        "designed_clearance_mm": 0.5,
         "component_a_tolerance_half_band_mm": 0.15,
         "component_b_tolerance_half_band_mm": 0.05,
-        "worst_case_min_clearance_mm": 0.1,
-        "worst_case_max_clearance_mm": 0.5,
+        "worst_case_min_clearance_mm": 0.3,
+        "worst_case_max_clearance_mm": 0.7,
         "possible_interference_at_worst_case": false
       },
       "cad_fit_result": "PASS",
-      "status": "PASS",
-      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "status": "UNVERIFIED",
+      "status_reason": "Hardware datasheet dimensions are unverified.",
       "remaining_physical_verification": [
-        "Verify verticality and mast deflection under camera weight"
+        "Measure selected post width, wall thickness, corner radius and foot retention before printing"
+      ]
+    },
+    {
+      "id": "camera_bracket_saddle_fit",
+      "components": [
+        "camera_mast_upper",
+        "hardware_camera_bracket_20x20"
+      ],
+      "interface_type": "square_bracket_saddle",
+      "source_files": [
+        "robot/cad/electronics/camera_mast.scad"
+      ],
+      "nominal_dimensions_mm": 20.0,
+      "cad_derived_dimensions_mm": 20.5,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.5,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.05
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.5,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.05,
+        "worst_case_min_clearance_mm": 0.3,
+        "worst_case_max_clearance_mm": 0.7,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "UNVERIFIED",
+      "status_reason": "Hardware datasheet dimensions are unverified.",
+      "remaining_physical_verification": [
+        "Verify selected 20mm bracket section, fasteners and deflection with the actual camera mass"
       ]
     },
     {
       "id": "electronics_enclosure_lid_mating",
       "components": [
-        "raspberry_pi_case",
-        "raspberry_pi_lid",
-        "esp32_case",
-        "esp32_lid"
+        "electronics_tray",
+        "electronics_enclosure_lid"
       ],
-      "interface_type": "stepped_lid_lip_and_m3_bosses",
+      "interface_type": "single_lid_m3_screw_and_vent_interface",
       "source_files": [
-        "robot/cad/electronics/raspberry_pi_case.scad",
-        "robot/cad/electronics/esp32_case.scad"
+        "robot/cad/electronics/electronics_tray.scad"
       ],
       "nominal_dimensions_mm": 0.25,
       "cad_derived_dimensions_mm": 0.25,
@@ -593,13 +588,13 @@
       ]
     },
     {
-      "id": "electronics_tray_mounting_points",
+      "id": "electronics_board_mounting_provisions",
       "components": [
         "electronics_tray",
-        "raspberry_pi_case",
-        "esp32_case"
+        "hardware_raspberry_pi_5",
+        "hardware_esp32_devkit"
       ],
-      "interface_type": "coaxial_m3_ear_mount",
+      "interface_type": "pi_hole_posts_and_configurable_esp32_edge_guides",
       "source_files": [
         "robot/cad/electronics/electronics_tray.scad"
       ],
@@ -626,7 +621,45 @@
       "status": "PASS",
       "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
       "remaining_physical_verification": [
-        "Verify physical RPi 5 (4GB) and ESP32 DevKit USB-serial cable clearance on tray"
+        "Verify exact ESP32 DevKit variant, connector dimensions and both board positions inside the enclosure"
+      ]
+    },
+    {
+      "id": "electronics_enclosure_base_mounting",
+      "components": [
+        "electronics_tray",
+        "base_housing",
+        "base_mount"
+      ],
+      "interface_type": "two_point_existing_m4_base_bolt_mount",
+      "source_files": [
+        "robot/cad/electronics/electronics_tray.scad",
+        "robot/cad/config/print_dimensions.scad"
+      ],
+      "nominal_dimensions_mm": 4.3,
+      "cad_derived_dimensions_mm": 4.3,
+      "measured_mesh_dimensions_mm": null,
+      "designed_clearance_mm": 0.3,
+      "assumed_tolerance_mm": {
+        "axis_plane": "XY",
+        "component_a_half_band_mm": 0.15,
+        "component_b_half_band_mm": 0.05
+      },
+      "measured_physical_dimensions_mm": null,
+      "tolerance_stackup": {
+        "axis_plane": "XY",
+        "designed_clearance_mm": 0.3,
+        "component_a_tolerance_half_band_mm": 0.15,
+        "component_b_tolerance_half_band_mm": 0.05,
+        "worst_case_min_clearance_mm": 0.1,
+        "worst_case_max_clearance_mm": 0.5,
+        "possible_interference_at_worst_case": false
+      },
+      "cad_fit_result": "PASS",
+      "status": "PASS",
+      "status_reason": "Positive clearance maintained even under assumed worst-case tolerance stackup.",
+      "remaining_physical_verification": [
+        "Verify M4 fastener stack-up and enclosure ear fit against the physical base flange"
       ]
     }
   ],

@@ -16,6 +16,7 @@ from app.actuators import (
     validate_joint_targets,
 )
 from app.communication import CommandDeliveryState, ConnectionManager, SimulatorTransport
+from tests.cpp_tools import cpp_compiler
 from app.kinematics import ForwardKinematicsEngine, InverseKinematicsSolver
 from app.motion import TrajectoryPlanner
 from app.robot import RobotConfig, load_urdf
@@ -194,7 +195,7 @@ int main() {
 
     subprocess.run(
         [
-            "g++",
+            cpp_compiler(),
             "-std=c++17",
             "-Wall",
             "-Wextra",

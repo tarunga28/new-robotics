@@ -190,6 +190,18 @@ def test_mechanical_interface_geometry_validation() -> None:
     assert res["fabrication_ready"] is False
 
 
+def test_find_openscad_cli_accepts_native_posix_executable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import validate_cad_geometry as geom_val
+
+    executable = tmp_path / "openscad"
+    executable.write_text("test executable placeholder", encoding="utf-8")
+    monkeypatch.setattr(geom_val.shutil, "which", lambda name: str(executable) if name == "openscad" else None)
+    monkeypatch.setattr(geom_val.sys, "platform", "linux")
+    monkeypatch.setattr(Path, "is_file", lambda path: path == executable)
+
+    assert geom_val.find_openscad_cli() == str(executable)
+
+
 def test_ray_intersection_unpacks_three_tuple_and_exit_code_fails_on_not_run() -> None:
     import validate_cad_geometry as geom_val
 
@@ -513,5 +525,3 @@ def test_nominal_vs_measured_wall_thickness_separation() -> None:
     assert res_arm["configured_nominal_wall_thickness_mm"] == 3.2
     assert res_arm["measured_min_wall_thickness_mm"] == 2.5
     assert res_arm["wall_measurement_method"] == "stl_ray_cast_cross_section"
-
-

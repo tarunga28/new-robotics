@@ -160,7 +160,7 @@ jobs:
           cleaned = re.sub(r"^\$vp[trd]\s*=[^;]+;\s*$", "", src, flags=re.MULTILINE)
           Path("robot/cad/assembly/_ci_preview_assembly.scad").write_text(cleaned, encoding="utf-8")
           PY
-          xvfb-run -a openscad --hardwarnings --camera=35,0,165,62,0,38,1280 --imgsize=1600,1200 \
+          xvfb-run -a openscad --hardwarnings --autocenter --viewall --imgsize=1600,1200 \
             -o artifacts/cad_verification/preview_assembly.png \
             robot/cad/assembly/_ci_preview_assembly.scad
           rm -f robot/cad/assembly/_ci_preview_assembly.scad

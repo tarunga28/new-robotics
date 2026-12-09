@@ -265,8 +265,11 @@ def find_openscad_cli() -> str | None:
         shutil.which("openscad"),
     ]
     for candidate in candidates:
-        if candidate and Path(candidate.strip('"')).is_file() and Path(candidate.strip('"')).suffix.lower() == ".exe":
-            return candidate.strip('"')
+        if not candidate:
+            continue
+        executable = Path(candidate.strip('"'))
+        if executable.is_file() and (sys.platform != "win32" or executable.suffix.lower() == ".exe"):
+            return str(executable)
     return None
 
 

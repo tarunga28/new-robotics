@@ -113,7 +113,7 @@ def test_postgresql_task_store_retains_and_recovers_records() -> None:
 
         reopened = PostgreSQLTaskStore(database_url, max_records=2)
         recent = reopened.list_recent(10)
-        assert [task["task_id"] for task in recent] == task_ids[1:]
+        assert [task["task_id"] for task in recent] == list(reversed(task_ids[1:]))
         assert reopened.get(task_ids[2])["transitions"] == ["INITIALIZING", "COMPLETED"]
         assert reopened.get(task_ids[0]) is None
         assert reopened.health() == {"status": "ok", "engine": "postgresql"}

@@ -139,6 +139,8 @@ python -m streamlit run dashboard/streamlit_app.py
 
 The FastAPI backend must be running first. The Streamlit interface never enables physical actuator execution.
 
+For Raspberry Pi OS 64-bit deployment, see the [Raspberry Pi installation guide](deploy/RASPBERRY_PI.md).
+
 ## Task History Database
 
 Task history uses the local SQLite database at `DATABASE_PATH` by default. To use PostgreSQL, set `DATABASE_URL` to a PostgreSQL connection URL before starting the backend; the URL is read from the environment and is never returned by health endpoints. Keep credentials in your deployment secret store, not in source files. PostgreSQL integration tests use a separate, disposable database supplied through `VISION_X_TEST_DATABASE_URL`.

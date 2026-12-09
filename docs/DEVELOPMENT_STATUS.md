@@ -44,3 +44,17 @@ This snapshot supersedes the older test counts above for the current local check
 - The current native assembly preview bounds are 360.619 × 602.600 × 510.898 mm (36.062 × 60.260 × 51.090 cm), including the configured camera stand and electronics enclosure in the demonstration pose; this is not the swept envelope or a measured physical assembly.
 - No ESP32 target build or physical hardware validation is represented by these native/software checks.
 - Clean setup check: a temporary Python 3.11 environment installed `backend/requirements-dev.txt` plus the optional Streamlit requirements and passed the then-current 151 backend tests; its Streamlit smoke test also passed. The earlier recorded follow-up run passed 152 tests; the latest local rerun status is recorded in the first bullet. A separate clean dashboard copy passed `npm ci`, lint, TypeScript, and production build; the initial locked Next.js 15 dependency audit surfaced two advisories and was updated/tested at Next.js 16.5.1 with zero remaining advisories.
+
+
+## Latest Hosted Verification (2026-12-09)
+
+This section supersedes the older local-only verification notes above for the published branch at commit 20d916164bd47fb34dabe782c6563981b193a781. Subsequent documentation/API-description commits do not change test or CAD behavior; their CI reruns are tracked on PR #15.
+
+- GitHub Actions run [48361408698](https://github.com/tarunga28/new-robotics/actions/runs/48361408698) completed successfully: **5/5 jobs passed**.
+- Backend/C++17 suite: **157 passed, 3 warnings**. The live PostgreSQL integration test ran against the workflow's isolated PostgreSQL 16 service and passed, including newest-first retention and reopen/persistence behavior.
+- ESP32: PlatformIO esp32dev target build passed in GitHub Actions. This is a compile/build check, not a physical ESP32 or servo test.
+- Raspberry Pi software compatibility: the ubuntu-24.04-arm runner reported aarch64 with Python 3.11.18. Backend dependencies, MuJoCo model loading, OpenCV/psycopg/pyserial imports, URDF/MJCF loading, four-actuator configuration, safety-disabled startup, and FastAPI health startup passed. The installer has passed shell syntax validation but has not been executed on a physical Raspberry Pi 5.
+- Dashboard: Streamlit smoke test, lint, TypeScript, and Next.js production build passed in CI.
+- CAD: 19/19 current STL targets exported and passed mesh inspection. The hosted default collision grid evaluated 375 poses with **0 penetrations**, 619 contact records, no invalid meshes and no joint-limit violations. A separate denser 1,715-pose report records 0 penetrations and 2,474 contacts; discrete sampling is not continuous swept-volume proof.
+- Mechanical interfaces remain **17 total: 9 pass, 8 unverified, 0 fail**. Only three parts are marked FIT_TEST_ONLY; there are **zero production print candidates**. Structural strength, measured hardware compatibility, physical motion and load testing remain unverified. Keep fabrication_ready false.
+- The legacy 1,875-event collision report is retained as diagnostic baseline evidence and must not be represented as the current post-redesign sampled result.

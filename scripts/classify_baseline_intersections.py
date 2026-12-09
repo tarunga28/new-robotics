@@ -42,6 +42,15 @@ def classify_report(report, stl_dir, min_volume):
     cache = {}
     for hit in report['unexpected_collisions']:
         a, b = hit['component_a'], hit['component_b']
+        missing_meshes = [name for name in (a, b) if not (stl_dir / f'{name}.stl').is_file()]
+        if missing_meshes:
+            analysis = {
+                'classification': 'unresolved_missing_stl',
+                'missing_components': missing_meshes,
+                'reason': 'Current checkout has no STL export for one or more components in this preserved baseline.',
+            }
+            records.append({**hit, 'boolean_analysis': analysis})
+            continue
         for name in (a, b):
             if name not in meshes:
                 meshes[name] = trimesh.load_mesh(stl_dir / f'{name}.stl', force='mesh')
@@ -65,7 +74,7 @@ def classify_report(report, stl_dir, min_volume):
         'classification_counts': dict(counts),
         'classification_by_pair': {k: dict(v) for k, v in sorted(by_pair.items())},
         'records': records,
-        'limitations': ['Only previously detected pairs and poses are re-evaluated.', 'Boolean overlap measures mesh intersection volume, not penetration depth, physical clearance, or physical contact.', 'Empty or small boolean results remain unresolved and do not prove touching or separation.', 'No swept-volume, real-hardware, or continuous self-collision proof.', 'Results depend on the exact STL inputs and Manifold floating-point boolean behavior.'],
+        'limitations': ['Only previously detected pairs and poses are re-evaluated.', 'Pairs with components absent from the current STL inventory remain unresolved, not clear.', 'Boolean overlap measures mesh intersection volume, not penetration depth, physical clearance, or physical contact.', 'Empty or small boolean results remain unresolved and do not prove touching or separation.', 'No swept-volume, real-hardware, or continuous self-collision proof.', 'Results depend on the exact STL inputs and Manifold floating-point boolean behavior.'],
     }
 
 

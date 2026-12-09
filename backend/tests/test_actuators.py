@@ -132,7 +132,7 @@ int main() {
 
   vision_x::ServoController ctrl(cfg, mock_pwm);
   ctrl.init();
-  assert(ctrl.safety().state() == vision_x::SafetyState::DISABLED);
+  assert(ctrl.safety().state() == vision_x::SafetyState::DISARMED);
 
   // Handshake via Part 10 HELLO
   vision_x::Packet hello{}, resp{};

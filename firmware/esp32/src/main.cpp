@@ -17,12 +17,13 @@ static uint8_t rx_frame_buf[vision_x::MAX_COBS_FRAME_SIZE];
 static size_t rx_frame_len = 0;
 static bool rx_overflowed = false;
 static uint8_t tx_frame_buf[vision_x::MAX_COBS_FRAME_SIZE + 1];
+static bool pwm_channel_ready[vision_x::ACTUATOR_COUNT] = {};
 
 static void esp32_pwm_write(int idx, uint16_t pulse_us) {
-  if (idx < 0 || idx >= vision_x::ACTUATOR_COUNT || pulse_us == 0) return;
+  if (idx < 0 || idx >= vision_x::ACTUATOR_COUNT || !pwm_channel_ready[idx] || pulse_us == 0) return;
   uint32_t period_us = 1000000UL / fw_config.pwm_freq_hz;
   uint32_t duty = (static_cast<uint32_t>(pulse_us) * 65535UL) / period_us;
-  ledcWrite(static_cast<uint8_t>(idx), duty);
+  ledcWrite(static_cast<uint8_t>(fw_config.actuators[idx].gpio_pin), duty);
 }
 
 static vision_x::ServoController controller(fw_config, esp32_pwm_write);
@@ -33,10 +34,11 @@ void setup() {
     pinMode(fw_config.estop_pin, INPUT_PULLUP);
   }
   for (int i = 0; i < vision_x::ACTUATOR_COUNT; ++i) {
-    if (vision_x::is_valid_esp32_servo_output_pin(fw_config.actuators[i].gpio_pin)) {
-      ledcSetup(static_cast<uint8_t>(i), fw_config.pwm_freq_hz, PWM_RESOLUTION_BITS);
-      ledcAttachPin(fw_config.actuators[i].gpio_pin, static_cast<uint8_t>(i));
-      ledcWrite(static_cast<uint8_t>(i), 0);  // Safe startup: no PWM pulse
+    const uint8_t pin = static_cast<uint8_t>(fw_config.actuators[i].gpio_pin);
+    if (vision_x::is_valid_esp32_servo_output_pin(fw_config.actuators[i].gpio_pin) &&
+        ledcAttach(pin, fw_config.pwm_freq_hz, PWM_RESOLUTION_BITS)) {
+      ledcWrite(pin, 0);  // Safe startup: no PWM pulse
+      pwm_channel_ready[i] = true;
     }
   }
   controller.init();

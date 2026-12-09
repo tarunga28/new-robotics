@@ -16,7 +16,7 @@ from app.pick_place.object_selector import select_target_object
 from app.pick_place.task_config import PickPlaceConfig
 from app.pick_place.task_errors import ConcurrentTaskError, PickPlaceError, TaskExecutionError
 from app.pick_place.task_state_machine import PickPlaceStateMachine
-from app.pick_place.task_store import SQLiteTaskStore
+from app.pick_place.task_store import TaskStore, create_task_store
 from app.pick_place.task_types import DestinationSpec, PickPlaceState, TaskRecord
 from app.simulation import shared_simulation_engine
 from app.core.config import settings
@@ -29,11 +29,12 @@ class PickPlaceTaskManager:
         self,
         config: PickPlaceConfig = PickPlaceConfig(),
         *,
-        task_store: SQLiteTaskStore | None = None,
+        task_store: TaskStore | None = None,
     ) -> None:
         self._config = config
-        self._task_store = task_store or SQLiteTaskStore(
-            settings.database_path, max_records=config.max_task_history
+        self._task_store = task_store or create_task_store(
+            settings.database_path,
+            max_records=config.max_task_history,
         )
         self._lock = threading.RLock()
         self._active_task_id: str | None = None

@@ -1,5 +1,7 @@
 # VISION-X Phase 2B — M3 elbow servo alternatives
 
+> **Phase 2E disposition (2026-12-11):** the fixed-CAD four-axis selection review supersedes any earlier description of the DSS-M15S as the “best engineering lead.” DSS-M15S SER0044 and the retailer's DFR-SER0038 listing remain unqualified research items; neither is selected or purchase-approved. M3 is **NO QUALIFIED CANDIDATE / BLOCKED**. See [final_four_servo_selection.md](./final_four_servo_selection.md) for the full SKU discrepancy, CAD-envelope comparison, per-axis decisions, and procurement caveat.
+
 **Disposition: M3 remains blocked; no servo is qualified for the existing M3 design.** Three exact PWM servo models were screened from two manufacturers. Hitec MD141SH documents 320-degree programmable travel and a body within the nominal envelope, but its torque evidence is inadequate and its flange, shaft datum and horn fit are unresolved. DFRobot DSS-M15S documents 270-degree RC-PWM control and a standard-like mounting pattern, but its mass, continuous performance and exact CAD-axis alignment are unknown; the dimensional drawing also shows differences that prevent a drop-in fit claim. Hitec MD845WP documents 320-degree travel but is much larger and heavier than the current interface. No purchase recommendation is made.
 
 Keep the existing M1 base / M2 shoulder / M3 elbow / M4 gripper architecture, exactly four independent PWM servos, the right gripper finger mimic multiplier of -1.0, Pi 5 / USB-serial ESP32 control, the approximately 180.0004-degree M3 URDF span, the 75 g maximum design payload, and `fabrication_ready: false`. No CAD, firmware, URDF or BOM change is proposed. No hardware was purchased, activated or physically tested.
@@ -114,7 +116,7 @@ No candidate is selected, so there is no final M2 load update. Weigh the assembl
 - **Hitec DB950SW and HS-7955TG — reject for direct-drive M3.** Their manufacturer sheets specify maximum programmable travel of 175 degrees, below the unchanged 180.0004-degree joint range, before endpoint margin.
 - **Hitec HS-5645MG — reject for direct-drive M3** for the same 175-degree maximum-travel reason.
 
-**Best engineering candidate:** none can be qualified from current evidence. DSS-M15S is the strongest *documentation lead* for follow-up because its manufacturer publishes RC PWM and travel mapping, but it is not shown to fit the M3 shaft datum and has no continuous/loaded performance or mass rating. Do not buy it or treat it as compatible until those gaps are closed.
+**Phase 2C historical assessment:** none could be qualified from the evidence then available. The DSS-M15S was identified as a documentation lead only. Phase 2E subsequently found a retailer SER0038 listing with material differences from manufacturer SER0044 data; this reinforces that exact SKU/revision confirmation is required and does not upgrade the lead to a selection.
 
 ## 8. Remaining blockers and qualification gates
 
@@ -142,3 +144,11 @@ Official manufacturer documents/pages accessed 2026-12-10:
 - [Hitec HS-5645MG specification sheet and dimensional drawing](https://www.hiteccs.com/public/uploads/data_sheet/HCS_HS-5645MG_Specsheetv2.2_-1729886570.pdf) — p. 1.
 
 Manufacturer catalogue values are not measurements of an installed robot. No supplier pricing, purchase, or hardware test is claimed.
+
+## 10. Phase 2E final SKU and purchase-status addendum
+
+The final fixed-CAD selection is recorded in [final_four_servo_selection.md](./final_four_servo_selection.md). It documents **NO QUALIFIED CANDIDATE** for M3 and all other axes.
+
+DFRobot's manufacturer page is for **SER0044** and documents the DSS-M15S 270° servo. The MGSL page is labelled **DFR-SER0038** / DSS-M15S and lists 13.5/15 kgf·cm torque, 54.5 × 20 × 47.5 mm dimensions, and different electrical values from the SER0044 manufacturer page/drawing. No authoritative manufacturer cross-reference establishing SER0038 as the same hardware revision as SER0044 was found. Do not combine specifications, drawing dimensions, mass, or price across these identifiers.
+
+Even for SER0044, no continuous/holding rating, task-loaded speed/current curve, mass, exact 8 mm bearing-shaft coupling, or verified CAD datum fit has been established. The nominal flange-pitch resemblance does not override the body/hole/shaft/horn uncertainties. No candidate is purchase-approved; `fabrication_ready: false` remains unchanged.

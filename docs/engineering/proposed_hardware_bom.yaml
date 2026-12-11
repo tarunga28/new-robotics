@@ -1,7 +1,19 @@
 schema_version: 1
 project: VISION-X
-document_status: proposed_shortlist_not_purchase_approval
+document_status: final_selection_blocked_not_purchase_approval
 fabrication_ready: false
+servo_selection:
+  review: docs/engineering/final_four_servo_selection.md
+  decision: blocked_no_qualified_candidate
+  decision_date: "2026-12-11"
+  selected_models:
+    M1: null
+    M2: null
+    M3: null
+    M4: null
+  purchase_qualified_count: 0
+  four_servo_cost_inr: null
+  cost_note: No exact-SKU authorized-supplier quote exists for a qualified selection; the DFR-SER0038 retailer listing is not transferable to SER0044.
 payload_targets:
   normal_g: 50
   maximum_design_g: 75
@@ -61,17 +73,19 @@ items:
     - id: servo-m1
       description: M1 base servo
       model: null
-      candidates: [Hitec MD141SH]
+      candidates: ["Hitec MD141SH", "DFRobot DSS-M15S SER0044", "Hitec HS-5070MH"]
       quantity: 1
-      status: unselected_no_continuous_rating_or_fit_verification
+      status: no_qualified_candidate
+      decision: blocked_no_candidate_meets_all_fixed_cad_travel_load_and_interface_gates
       mass_g: null
       price_inr: null
     - id: servo-m2
       description: M2 shoulder servo
       model: null
-      candidates: [Hitec DB950SW]
+      candidates: ["Hitec DB950SW", "Hitec MD845WP", "DFRobot DSS-M15S SER0044"]
       quantity: 1
-      status: unselected_holding_duty_and_fit_unverified
+      status: no_qualified_candidate
+      decision: blocked_continuous_hold_loaded_speed_and_mounting_interface_unverified
       mass_g: null
       price_inr: null
     - id: servo-m3
@@ -84,19 +98,24 @@ items:
           reason: 228.9 g and 66 x 32 x 62.1 mm; does not qualify for current provisional mount.
         - model: ROBOTIS XH430-W350-T
           reason: Packet-controlled bus servo would require changing the fixed hobby-servo PWM architecture.
+      unverified_supplier_listing:
+        model: DFRobot DSS-M15S listing DFR-SER0038
+        reason: Retailer specifications conflict with manufacturer SER0044 data; identity/revision equivalence is unconfirmed and listing does not establish fit or loaded qualification.
       research_lead:
         model: DFRobot DSS-M15S (SER0044)
-        reason: Manufacturer documents 270 degree RC PWM travel, but mass, continuous/holding torque, loaded speed, exact CAD shaft alignment, horn fit, and physical clearance remain unverified; research only, not purchase-qualified.
+        reason: Manufacturer documents 270 degree nominal RC PWM travel, but body/hole fit, mass, continuous/holding torque, loaded speed, exact CAD shaft alignment, horn/coupling, and ESP32 input compatibility remain unverified; not selected or purchase-qualified.
       quantity: 1
       status: no_qualified_candidate
+      decision: blocked_no_candidate_meets_fixed_cad_interface_travel_and_loaded_performance_gates
       mass_g: null
       price_inr: null
     - id: servo-m4
       description: M4 gripper servo
       model: null
-      candidates: [Hitec HS-5645MG]
+      candidates: ["Hitec HS-5070MH", "Hitec HS-5645MG"]
       quantity: 1
-      status: unselected_linkage_holding_force_and_fit_unverified
+      status: no_qualified_candidate
+      decision: blocked_body_fit_loaded_holding_and_linkage_interface_unverified
       mass_g: null
       price_inr: null
     - id: servo-power
